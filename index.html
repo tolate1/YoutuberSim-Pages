@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101111"><title>Youtuber Simulator — Ночная студия</title><script>(()=>{const style=new URLSearchParams(location.search).get('studio-buttons');if(/^(0[1-5])$/.test(style??''))document.documentElement.dataset.studioButtons=style;else if(style!=='classic')document.documentElement.dataset.studioDock='on'})()</script>
+<style>
+#boot{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:18px;background:#281a27;color:#ffebdb;font:19px/1.35 "Studio Grid Broadcast","Studio Grid",system-ui,sans-serif}
+#boot strong{font-size:24px;color:#ffa894}
+#boot button{padding:10px 20px;min-height:46px;color:#281a27;background:#ec8c75;border:2px solid #ffc9a9;font:inherit;cursor:pointer}
+#boot button:focus-visible{outline:2px solid #ffebdb;outline-offset:3px}
+#boot [hidden],#app[hidden]{display:none!important}
+</style>
+<body>
+<section id="boot"><strong>YoutuberSim</strong><div role="status">Загружаем студию…</div>
+<button type="button" hidden>Повторить загрузку</button>
+<noscript>Для запуска игры включи JavaScript.</noscript></section>
+<div id="app" hidden></div>
+<script>
+(()=>{
+ const splash=document.getElementById('boot'),app=document.getElementById('app');
+ const note=splash.querySelector('[role=status]'),retry=splash.querySelector('button');
+ retry.onclick=()=>location.reload();
+ let styles=0,game=false,failed=false;
+ const slow=setTimeout(()=>{note.textContent='Загрузка ещё идёт. Можно подождать или попробовать снова.';retry.hidden=false},8000);
+ function finish(){
+  if(!game||styles||failed)return;
+  clearTimeout(slow);splash.remove();app.hidden=false;app.dispatchEvent(new Event('studio-ready'));
+ }
+ function fail(){
+  failed=true;clearTimeout(slow);retry.hidden=false;
+  note.textContent='Не удалось загрузить игру. Проверь соединение и попробуй снова.';
+ }
+ // Load the critical styles in parallel without blocking the status or retry button.
+ for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=12","reference-palette.css?v=release-retry11"]){
+  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=url;sheet.media='print';styles++;
+  sheet.onload=()=>{sheet.media='all';styles--;finish()};sheet.onerror=fail;
+  document.head.append(sheet);
+ }
+ const script=document.createElement('script');
+ script.src='game.js?v=release-retry11';
+ script.onload=()=>{if(!app.querySelector('.frame'))return fail();game=true;finish()};
+ script.onerror=fail;document.body.append(script);
+})();
+</script>
+</body></html>

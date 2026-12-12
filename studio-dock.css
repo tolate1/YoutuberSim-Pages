@@ -1,0 +1,569 @@
+/* Studio console: frame, control face, instruments and navigation are separate.
+   The original studio scene, all handlers, sprites and game state are reused. */
+.studio-console{display:contents}
+[data-studio-dock] .frame:has(.ref-studio){
+ --case-deep:#20171f;--case:#392934;--case-edge:#9e747f;--case-mid:#66505e;
+ --case-ink:#f6e5d1;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{
+ background:linear-gradient(#3e2e39,#2e232d 76%,#2a2029);
+ border:2px solid #795360;
+ box-shadow:inset 0 2px #a17b83,inset 0 -3px #241b25,0 3px #140f15;
+ border-radius:0;color:var(--case-ink);
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top{
+ min-height:56px;margin:6px clamp(6px,2vw,14px) 0;
+ padding-inline:clamp(6px,2vw,14px);
+}
+[data-studio-dock] .top .settings-btn,
+[data-studio-dock] .top .balance{border-radius:0}
+[data-studio-dock] .ref-studio{padding-top:8px}
+[data-studio-dock] .ref-studio .room-card{border-radius:0;border-bottom:0}
+[data-studio-dock] .studio-console{
+ display:block;position:relative;isolation:isolate;
+ background:repeating-linear-gradient(0deg,#392c37 0 2px,#3c2e39 2px 3px);
+ padding:8px 11px 8px;margin:0 -4px 0;
+ border:1px solid #9a717e;border-radius:4px;
+ box-shadow:inset 0 2px #b58b91,inset 0 -4px #251b25,0 3px #170f16;
+}
+[data-studio-dock] .studio-console::before,
+[data-studio-dock] .studio-console::after{
+ content:"";position:absolute;top:7px;width:4px;height:4px;background:#a67b83;
+ box-shadow:inset 1px 1px #e1a993,inset -1px -1px #503747;pointer-events:none;
+}
+[data-studio-dock] .studio-console::before{left:4px}
+[data-studio-dock] .studio-console::after{right:4px}
+[data-studio-dock] .ref-play-actions{
+ --angle:11px;display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,1fr);
+ gap:0;margin:0 0 7px;background:#241924;padding:3px;
+ border:1px solid #21161e;box-shadow:0 1px #9e7079,inset 0 2px #110d13;
+}
+[data-studio-dock] .ref-play-actions .btn{
+ --cap:polygon(var(--angle) 0,100% 0,calc(100% - var(--angle)) 100%,0 100%);
+ --shell:#986f7d;--face:linear-gradient(#544050 0 75%,#3e2b3b 75% 100%);--rim:#a07984;
+ position:relative;isolation:isolate;min-width:0;min-height:77px;
+ display:flex;align-items:center;justify-content:center;gap:4px;
+ font-size:clamp(15px,4.35vw,22px);line-height:1.04;text-align:center;
+ padding:7px 10px 11px;border:0;border-radius:0;background:none;box-shadow:none;
+ color:var(--case-ink);transition:translate .13s,filter .13s;
+}
+[data-studio-dock] .ref-play-actions .white{
+ --cap:polygon(5px 0,100% 0,calc(100% - var(--angle)) 100%,0 100%,0 6px);
+ --shell:#d99580;--face:linear-gradient(#e8a08b 0 75%,#bd786d 75% 100%);--rim:#ffccae;
+ margin-right:-5px;padding-right:15px;color:#2d1b25;
+}
+[data-studio-dock] .ref-play-actions .stream-btn{
+ --cap:polygon(var(--angle) 0,calc(100% - 5px) 0,100% 6px,100% 100%,0 100%);
+ margin-left:-3px;padding-left:13px;
+}
+[data-studio-dock] .ref-play-actions .btn::before,
+[data-studio-dock] .ref-play-actions .btn::after{
+ content:"";position:absolute;clip-path:var(--cap);pointer-events:none;z-index:-1;
+}
+[data-studio-dock] .ref-play-actions .btn::before{inset:0;background:linear-gradient(var(--shell),#563540)}
+[data-studio-dock] .ref-play-actions .btn::after{
+ inset:2px 3px 4px;background:var(--face);box-shadow:inset 0 2px var(--rim),inset 0 -2px #382434;
+}
+[data-studio-dock] .ref-play-actions .btn:hover{filter:brightness(1.09)}
+[data-studio-dock] .ref-play-actions .btn:active{translate:0 2px}
+[data-studio-dock] .ref-play-actions .btn:focus-visible{outline:2px solid #fff1bd;outline-offset:0;z-index:2}
+[data-studio-dock] .ref-play-actions .btn .item-icon{width:clamp(31px,10vw,45px);height:clamp(31px,10vw,45px);flex:none}
+[data-studio-dock] .ref-play-actions .stream-btn .item-icon{width:clamp(29px,9vw,42px);height:clamp(29px,9vw,42px)}
+[data-studio-dock] .daycard{
+ background:#2e242d;border:1px solid #634a57;border-radius:0;
+ box-shadow:inset 0 1px #453240;padding:4px 8px 1px;
+}
+[data-studio-dock] .need-line{min-height:36px}
+[data-studio-dock] .day-actions summary{min-height:44px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding:3px 4px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button{border-inline-start:1px solid #785360}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{box-shadow:inset 0 -3px #e5aa88,inset 0 1px #976c78}
+@media(min-width:561px){[data-studio-dock] .ref-play-actions .btn{min-height:82px;gap:11px}[data-studio-dock] .ref-play-actions{--angle:16px}[data-studio-dock] .studio-console{padding-inline:14px}}
+@media(max-width:350px){[data-studio-dock] .ref-play-actions .btn{gap:2px;padding-inline:5px}[data-studio-dock] .ref-play-actions .stream-btn{padding-left:12px}[data-studio-dock] .ref-play-actions .white{padding-right:10px}[data-studio-dock] .studio-console{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){[data-studio-dock] .ref-play-actions .btn{transition:none}}
+
+/* Reference pass: chamfers, separate inset face and skirt, vents, fasteners. */
+[data-studio-dock] .frame:has(.ref-studio){
+ --steel:linear-gradient(180deg,#91636c 0 2px,#60434e 2px 6px,#483440 14%,#3b2b36 87%,#78515e);
+ --short-case:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{
+ position:relative;isolation:isolate;border:0;box-shadow:none;background:none;
+ padding-block:6px;min-height:63px;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before,
+[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{
+ content:"";position:absolute;inset:0;clip-path:var(--short-case);background:var(--steel);
+ z-index:-2;pointer-events:none;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{
+ z-index:-1;inset:4px;
+ background:
+ radial-gradient(closest-side,#e0a294 55%,#5e3a48 56% 100%) 3px 3px/5px 5px no-repeat,
+ radial-gradient(closest-side,#e0a294 55%,#5e3a48 56% 100%) right 3px top 3px/5px 5px no-repeat,
+ radial-gradient(closest-side,#e0a294 55%,#5e3a48 56% 100%) left 3px bottom 3px/5px 5px no-repeat,
+ radial-gradient(closest-side,#e0a294 55%,#5e3a48 56% 100%) right 3px bottom 3px/5px 5px no-repeat,
+ repeating-linear-gradient(#42303b 0 2px,#402e39 2px 3px);
+ box-shadow:inset 0 1px #ab8288,inset 0 -2px #241a24;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top{margin-inline:4px;padding-inline:12px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:9px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{
+ clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+ border:1px solid #aa7780;
+}
+[data-studio-dock] .ref-studio{padding-inline:clamp(4px,1.2vw,24px)}
+[data-studio-dock] .ref-studio .room-card{border:0}
+[data-studio-dock] .studio-console{
+ --case-cut:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+ margin:-1px 0 0;padding:10px 10px 10px;background:none;border:0;box-shadow:none;
+ filter:drop-shadow(0 3px #1a121b);
+}
+[data-studio-dock] .studio-console::before{
+ inset:0;width:auto;height:auto;z-index:-3;clip-path:var(--case-cut);
+ background:var(--steel);box-shadow:inset 0 2px #cc9692,inset 0 -2px #704855;
+}
+[data-studio-dock] .studio-console::after{
+ inset:4px;width:auto;height:auto;z-index:-2;clip-path:var(--case-cut);
+ background:
+ linear-gradient(135deg,#d9a094 0 1px,#8c616b 30%,#3a2531 32% 62%,#7d515e 64%) 6px 6px/6px 6px no-repeat,
+ linear-gradient(135deg,#d9a094 0 1px,#8c616b 30%,#3a2531 32% 62%,#7d515e 64%) right 6px top 6px/6px 6px no-repeat,
+ linear-gradient(135deg,#d9a094 0 1px,#8c616b 30%,#3a2531 32% 62%,#7d515e 64%) left 6px bottom 6px/6px 6px no-repeat,
+ linear-gradient(135deg,#d9a094 0 1px,#8c616b 30%,#3a2531 32% 62%,#7d515e 64%) right 6px bottom 6px/6px 6px no-repeat,
+ repeating-linear-gradient(#493440 0 2px,#46323e 2px 3px);
+ box-shadow:inset 0 2px #916873,inset 0 -2px #241a24;
+}
+[data-studio-dock] .ref-play-actions{
+ --angle:21px;--vent:repeating-linear-gradient(90deg,#211722 0 2px,#30212c 2px 3px,transparent 3px 4px);
+ position:relative;isolation:isolate;background:
+ var(--vent) 0 50%/12px 49% no-repeat,
+ var(--vent) 100% 50%/12px 49% no-repeat;
+ grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+ margin:3px 0 7px;padding:0 12px;border:0;box-shadow:none;gap:0;
+}
+[data-studio-dock] .ref-play-actions .btn{
+ --cap:polygon(var(--angle) 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+ --face-cut:polygon(var(--angle) 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+ --top-bevel:#ab7b87;--top-rim:#d19a9e;--side-bevel:#6b4857;--step:#201522;
+ --plate:#503746;--plate2:#3e2d3e;--inner:#7e5767;
+ min-height:103px;padding:8px 11px 22px;
+ filter:drop-shadow(0 2px #201521);font-size:clamp(15px,4.35vw,22px);
+}
+[data-studio-dock] .ref-play-actions .btn::before{
+ inset:0;clip-path:var(--cap);
+ background:linear-gradient(140deg,var(--top-rim) 0,var(--top-bevel) 11%,var(--side-bevel) 45%,var(--step) 94%);
+ box-shadow:inset 0 2px #1f1520,inset 0 -4px #211523;
+}
+[data-studio-dock] .ref-play-actions .btn::after{
+ inset:5px 6px 14px;clip-path:var(--face-cut);
+ background:linear-gradient(162deg,var(--plate) 20%,var(--plate2));
+ box-shadow:inset 0 2px var(--top-rim),inset 0 -3px var(--inner);
+}
+[data-studio-dock] .ref-play-actions .white{
+ --cap:polygon(8px 0,calc(100% - 15px) 0,100% 9px,calc(100% - var(--angle)) 100%,9px 100%,0 calc(100% - 9px),0 10px);
+ --face-cut:polygon(8px 0,calc(100% - 13px) 0,100% 8px,calc(100% - var(--angle)) 100%,8px 100%,0 calc(100% - 8px),0 10px);
+ --top-bevel:#e8a18e;--top-rim:#ffcfb2;--side-bevel:#bf7666;--step:#824743;
+ --plate:#efa78e;--plate2:#d9917e;--inner:#f8bc9e;
+ margin-right:-9px;padding-right:24px;
+}
+[data-studio-dock] .ref-play-actions .stream-btn{
+ --cap:polygon(var(--angle) 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,5px 100%,0 calc(100% - 8px));
+ margin-left:-6px;padding-left:22px;gap:1px;flex-direction:column;
+}
+[data-studio-dock] .ref-play-actions .stream-btn .item-icon{width:37px;height:37px}
+[data-studio-dock] .ref-play-actions .white .item-icon{width:clamp(34px,11vw,59px);height:clamp(34px,11vw,59px)}
+[data-studio-dock] .daycard{
+ background:repeating-linear-gradient(#30252f 0 2px,#322631 2px 3px);
+ border:1px solid #241923;box-shadow:inset 0 2px #59404f,0 1px #8b626e;
+ padding:5px 10px 3px;
+}
+[data-studio-dock] .need-line{min-height:43px}
+@media(min-width:561px){
+ [data-studio-dock] .ref-play-actions{--angle:34px;padding-inline:18px}
+ [data-studio-dock] .ref-play-actions .btn{min-height:106px}
+ [data-studio-dock] .ref-play-actions .stream-btn .item-icon{width:45px;height:45px}
+}
+@media(max-width:350px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:7px}
+ [data-studio-dock] .ref-play-actions{--angle:16px;padding-inline:8px;background-size:8px 49%}
+ [data-studio-dock] .ref-play-actions .btn{min-height:90px;padding-left:7px;padding-right:12px}
+ [data-studio-dock] .ref-play-actions .white{padding-right:21px}
+ [data-studio-dock] .ref-play-actions .stream-btn{padding-left:17px}
+}
+@media(min-width:360px) and (max-width:560px){
+ [data-studio-dock] .room-card .desk-scene{aspect-ratio:1.88}
+ [data-studio-dock] .ref-play-actions .btn{min-height:110px}
+}
+
+/* Inked raster parts at native logical pixel sizes. Content and input stay live. */
+[data-studio-dock] .studio-console::before,
+[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{
+ box-sizing:border-box;clip-path:none;box-shadow:none;background:none;
+ border:12px solid transparent;border-image:url("dock-art/steel-bezel.png") 12 fill / 12px stretch;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .studio-console::after,
+[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{content:none}
+[data-studio-dock] .ref-play-actions{
+ background:url("dock-art/vent.png") 0 49%/16px 43px no-repeat,
+            url("dock-art/vent.png") 100% 49%/16px 43px no-repeat;
+ padding-inline:16px;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .ref-play-actions .btn{
+ filter:none;background:none;min-height:102px;
+}
+[data-studio-dock] .ref-play-actions .btn::before{
+ clip-path:none;box-shadow:none;background:var(--sprite) center / 100% 100% no-repeat;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .ref-play-actions .btn::after{content:none}
+[data-studio-dock] .ref-play-actions .white{--sprite:url("dock-art/record-key.png")}
+[data-studio-dock] .ref-play-actions .stream-btn{--sprite:url("dock-art/live-key.png")}
+[data-studio-dock] .daycard{background:#30242e;box-shadow:inset 0 2px #4e3748,0 1px #845e6e}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{clip-path:none}
+@media(min-width:561px){[data-studio-dock] .ref-play-actions .btn{min-height:110px}}
+@media(max-width:350px){[data-studio-dock] .ref-play-actions{padding-inline:10px;background-size:10px 38px}[data-studio-dock] .ref-play-actions .btn{min-height:92px}}
+
+/* Target-match proportions measured on the portrait reference. */
+[data-studio-dock] .studio-console{
+ padding:0;background:none;filter:none;border:0;
+}
+[data-studio-dock] .studio-console::before{content:none}
+[data-studio-dock] .ref-play-actions{
+ min-height:116px;margin:0;padding:13px 23px 10px;
+ background-position:8px 50%,calc(100% - 8px) 50%;
+ background-size:16px 51%;
+}
+[data-studio-dock] .ref-play-actions::before,
+[data-studio-dock] .daycard::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ box-sizing:border-box;border:19px solid transparent;
+ border-image:url("dock-art/steel-bezel.png") 12 fill / 19px stretch;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .ref-play-actions{
+ background:none;
+}
+[data-studio-dock] .ref-play-actions::after{
+ position:absolute;content:"";inset:0;pointer-events:none;z-index:-1;
+ background:url("dock-art/vent.png") 8px 49%/16px 51% no-repeat,url("dock-art/vent.png") calc(100% - 8px) 49%/16px 51% no-repeat;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .ref-play-actions .btn{min-height:98px}
+[data-studio-dock] .ref-play-actions .white{grid-column:1;padding-left:13px}
+[data-studio-dock] .ref-play-actions .stream-btn{grid-column:2}
+[data-studio-dock] .ref-play-actions .white>span{display:block;max-width:9ch}
+[data-studio-dock] .daycard{
+ position:relative;isolation:isolate;border:0;background:none;box-shadow:none;
+ margin:-5px 7px 0;padding:17px 17px 12px;min-width:0;
+}
+[data-studio-dock] .daycard::before{border-image-width:15px}
+[data-studio-dock] .need-line{min-height:43px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck{padding:0 6px max(5px,env(safe-area-inset-bottom))}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{
+ min-height:71px;padding:8px 14px;gap:4px;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{border-image-width:16px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button{border-inline-start-color:#855d69}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{box-shadow:inset 0 1px #b08487,inset 0 -4px #f4b184}
+@media(min-width:360px) and (max-width:560px){
+ [data-studio-dock] .ref-studio{padding-inline:1px}
+ [data-studio-dock] .room-card .desk-scene{aspect-ratio:1.82}
+}
+@media(min-width:561px){
+ [data-studio-dock] .ref-play-actions{padding-inline:28px}
+ [data-studio-dock] .ref-play-actions .btn{min-height:112px}
+ [data-studio-dock] .ref-play-actions .white>span{max-width:none}
+ [data-studio-dock] .daycard{padding-inline:21px}
+}
+@media(max-width:350px){
+ [data-studio-dock] .ref-play-actions{padding-inline:15px;min-height:105px}
+ [data-studio-dock] .ref-play-actions::after{background-size:10px 49%}
+ [data-studio-dock] .ref-play-actions .btn{min-height:85px}
+ [data-studio-dock] .ref-play-actions .white{padding-left:6px}
+ [data-studio-dock] .daycard{margin-inline:4px;padding-inline:12px}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:8px;gap:0}
+}
+
+/* These immutable raster masks are traced individually from the approved
+   853×1844 concept, then repainted on the 195 px logical width. */
+[data-studio-dock] .frame:has(.ref-studio)>.top{min-height:62px;margin:0;padding:7px 17px}
+[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before,
+[data-studio-dock] .ref-play-actions::before,
+[data-studio-dock] .daycard::before{
+ border:0;border-image:none;box-shadow:none;background:var(--art) center / 100% 100% no-repeat;
+ image-rendering:pixelated;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top::before{--art:url("trace-art/header.png")}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{--art:url("trace-art/nav.png")}
+[data-studio-dock] .ref-play-actions::before{--art:url("trace-art/action-case.png")}
+[data-studio-dock] .daycard::before{--art:url("trace-art/meters.png")}
+[data-studio-dock] .ref-studio{padding-top:0}
+[data-studio-dock] .studio-console{margin-top:-3px}
+[data-studio-dock] .ref-play-actions{display:block;padding:0;min-height:0;height:clamp(109px,32vw,145px);z-index:2}
+[data-studio-dock] .ref-play-actions::after{
+ background:url("trace-art/vents.png") 1.8% 49% / 5.6% 40% no-repeat,
+            url("trace-art/vents.png") 98.2% 49% / 5.6% 40% no-repeat;
+}
+[data-studio-dock] .ref-play-actions .btn{
+ position:absolute;box-sizing:border-box;top:8%;height:77%;min-height:0;margin:0;
+ background:none;border:0;filter:none;padding:0 12px 9px;
+}
+[data-studio-dock] .ref-play-actions .btn::before{background:var(--sprite) center / 100% 100% no-repeat}
+[data-studio-dock] .ref-play-actions .white{
+ --sprite:url("trace-art/record.png");left:6.33%;width:60.26%;padding-right:34px;
+ clip-path:polygon(3% 12%,12% 0,92% 0,100% 10%,87% 100%,5% 100%,0 87%);
+}
+[data-studio-dock] .ref-play-actions .stream-btn{
+ --sprite:url("trace-art/live.png");left:59.91%;width:33.88%;padding-left:22px;
+ clip-path:polygon(28% 0,86% 0,95% 11%,100% 85%,93% 100%,9% 100%,0 87%);
+}
+[data-studio-dock] .ref-play-actions .btn:focus-visible{outline:0;filter:brightness(1.17) drop-shadow(0 0 2px #fff1bd)}
+[data-studio-dock] .ref-play-actions .white .item-icon{width:clamp(35px,12vw,58px);height:clamp(35px,12vw,58px)}
+[data-studio-dock] .ref-play-actions .stream-btn .item-icon{width:clamp(34px,10vw,49px);height:clamp(34px,10vw,49px)}
+[data-studio-dock] .ref-play-actions .white>span{max-width:9ch}
+[data-studio-dock] .daycard{margin:-7px 1.17% 0;padding:19px 8% 23px;min-height:230px}
+[data-studio-dock] .daycard .need-line{grid-template-columns:37px minmax(0,1fr) auto;min-height:45px}
+[data-studio-dock] .day-actions summary{min-height:46px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck{padding:0 3px env(safe-area-inset-bottom)}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{min-height:80px;padding:12px 13px 10px;gap:4px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button{border-inline-start-color:#674857}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{
+ border:0;box-shadow:none;background:url("trace-art/active.png") center / 100% 100% no-repeat;image-rendering:pixelated;
+}
+@media(min-width:561px){
+ [data-studio-dock] .ref-play-actions .white>span{max-width:none}
+ [data-studio-dock] .ref-play-actions .stream-btn{padding-left:28px}
+ [data-studio-dock] .ref-play-actions .btn{min-height:0}
+ [data-studio-dock] .daycard{padding-block:20px;min-height:220px}
+}
+@media(max-width:350px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:10px}
+ [data-studio-dock] .ref-play-actions .white{padding-left:5px;padding-right:24px}
+ [data-studio-dock] .ref-play-actions .stream-btn{padding-left:14px;padding-right:7px}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:10px;min-height:68px}
+}
+
+/* Studio readability and ergonomics. Traced art and main keys are not changed. */
+[data-studio-dock]:has(.ref-studio){scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+[data-studio-dock] .ref-studio{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+[data-studio-dock] .frame:has(.ref-studio)>.top{min-height:calc(62px + env(safe-area-inset-top));padding-top:calc(7px + env(safe-area-inset-top))}
+[data-studio-dock] .frame:has(.ref-studio)>.top button,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button{min-width:44px;min-height:44px}
+[data-studio-dock] .daycard .need-line{column-gap:8px;align-content:center}
+[data-studio-dock] .daycard .need-caption,[data-studio-dock] .daycard .need-value{line-height:1.15;padding-bottom:1px}
+[data-studio-dock] .daycard .need-value{font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+[data-studio-dock] .daycard .need-line progress{border-radius:0;height:8px}
+[data-studio-dock] .daycard .day-actions summary{min-height:46px;list-style:none;padding-inline:0 3px}
+[data-studio-dock] .daycard .day-actions summary::-webkit-details-marker{display:none}
+[data-studio-dock] .daycard .day-actions summary>span:last-child{
+ background:#4d3341;box-shadow:inset 0 1px #8f6471,inset 0 -2px #30202c;
+ color:#f5ded1;padding:5px 8px;white-space:nowrap;
+}
+[data-studio-dock] .daycard .day-actions[open] summary>span:last-child{background:#694657;color:#fff0dd}
+[data-studio-dock] .daycard .day-actions summary:focus-visible,
+[data-studio-dock] .daycard .bottom-actions .btn:focus-visible,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button:focus-visible{outline:2px solid #f6cc92;outline-offset:1px}
+[data-studio-dock] .daycard .bottom-actions{gap:7px;margin:6px 0 2px}
+[data-studio-dock] .daycard .bottom-actions .btn{
+ min-width:0;min-height:48px;height:auto;padding:5px 6px;line-height:1.15;
+ justify-content:center;text-align:center;gap:4px;
+}
+[data-studio-dock] .daycard .bottom-actions .item-icon{width:26px;height:26px}
+[data-studio-dock] .daycard .bottom-actions .btn:disabled{opacity:.59}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button{justify-content:center;line-height:1.1}
+@media(max-width:355px){
+ [data-studio-dock] .daycard .need-line{column-gap:6px}
+ [data-studio-dock] .daycard .bottom-actions .btn{font-size:13px}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav button{gap:4px;font-size:12px}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav button .item-icon{width:22px;height:22px;margin:0}
+}
+@media(max-height:500px){
+ [data-studio-dock]:has(.ref-studio){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ [data-studio-dock] .ref-studio{padding-bottom:calc(83px + env(safe-area-inset-bottom))}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{min-height:57px;padding-block:6px}
+}
+
+/* Section-by-section material match on the traced pixel grid: utility nests,
+   recessed instrument tracks, and an inset selected tab. No main key edits. */
+[data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:5px}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+ border:0;background:var(--utility) center / 100% 100% no-repeat;
+ box-shadow:none;image-rendering:pixelated;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{--utility:url("trace-art/utility-key.png")}
+[data-studio-dock] .frame:has(.ref-studio)>.top .balance{--utility:url("trace-art/utility-wide.png")}
+[data-studio-dock] .frame:has(.ref-studio)>.top button:focus-visible{
+ outline:2px solid #f6cc92;outline-offset:1px;
+}
+[data-studio-dock] .daycard .need-line progress{
+ box-sizing:border-box;height:11px;padding:1px;margin-block:1px 2px;
+ border:0;background:#1a141d;box-shadow:none;
+ clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 1px,100% 1px,100% calc(100% - 1px),calc(100% - 2px) calc(100% - 1px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 1px),0 calc(100% - 1px),0 1px,2px 1px);
+}
+[data-studio-dock] .daycard .need-line progress::-webkit-progress-bar{
+ background:#241925;box-shadow:inset 0 1px #684956,inset 0 -1px #312332;
+}
+[data-studio-dock] .daycard .need-line progress::-webkit-progress-value{
+ background:var(--bar);box-shadow:inset 0 1px #fff3d4ac,inset 0 -1px #23172655;
+}
+[data-studio-dock] .daycard .need-line progress::-moz-progress-bar{
+ background:var(--bar);box-shadow:inset 0 1px #fff3d4ac,inset 0 -1px #23172655;
+}
+[data-studio-dock] .daycard .day-actions{border-top-color:#795362}
+[data-studio-dock] .daycard .day-actions summary>span:last-child{
+ background:#4d3344;border:1px solid #6f485b;padding-block:4px;
+ box-shadow:inset 0 1px #976d78,inset 0 -2px #30202c;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:19px;gap:6px}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button{border-inline-start:0;position:relative}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button::before{
+ content:"";position:absolute;inset-block:14px;left:-3px;width:1px;background:#986474;pointer-events:none;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{background-size:100% calc(100% - 6px)}
+@media(max-width:355px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:3px}
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:13px;gap:4px}
+}
+
+/* Continuous shell: both traced pieces share the same side-rail pixel columns. */
+[data-studio-dock] .frame:has(.ref-studio)>.top::before{--art:url("trace-art/joined-header.png")}
+[data-studio-dock] .ref-play-actions::before{--art:url("trace-art/joined-hood.png")}
+[data-studio-dock] .daycard::before{--art:url("trace-art/joined-meters.png")}
+[data-studio-dock] .daycard{margin-inline:0;margin-top:-3px}
+[data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:19px}
+@media(max-width:350px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:14px}
+ [data-studio-dock] .daycard{padding-inline:8%}
+}
+/* Desktop: stretch straight runs only, never the hand-drawn triangle corners. */
+@media(min-width:561px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top::before{
+  --art:none;background:none;border:solid transparent;
+  border-width:19px 24px;border-image:url("trace-art/joined-header.png") 10 13 fill / 19px 24px stretch;
+ }
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{
+  background:none;border:solid transparent;border-width:24px;
+  border-image:url("trace-art/nav.png") 13 15 fill / 24px stretch;
+ }
+}
+
+/* Artifact pass: integer-width vent ports and the same pixel-depth top
+   bevel at mobile and desktop. Decorative rails do not handle pointers. */
+[data-studio-dock] .ref-play-actions::after{
+ background-size:24px 48px;
+ background-position:2.1% 49%,97.9% 49%;
+}
+@media(min-width:561px){[data-studio-dock] .ref-play-actions::after{background-size:32px 52px}}
+@media(max-width:350px){[data-studio-dock] .ref-play-actions::after{background-size:16px 42px}}
+@media(max-width:560px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top::before{
+  --art:none;background:none;border:solid transparent;
+  border-width:19px 24px;
+  border-image:url("trace-art/joined-header.png") 10 13 fill / 19px 24px stretch;
+ }
+}
+
+/* Header controls sit inside (not on) the bezel. The visible faces carry
+   clearance; the underlying rectangular targets stay at least 44 px. */
+.wallet-compact{display:none}
+[data-studio-dock] .frame:has(.ref-studio)>.top{
+ padding-inline:17px;column-gap:5px;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top::before{
+ border-image-slice:10 12 fill;border-image-width:19px 21px;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+ background-size:100% calc(100% - 6px);
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance):focus-visible{
+ outline-offset:0;
+}
+@media(min-width:356px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:46px}
+}
+@media(max-width:560px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top .wallet-exact{display:none}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .wallet-compact{display:inline}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:13px}
+}
+@media(max-width:355px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:13px;column-gap:3px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{gap:2px;padding-inline:5px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:24px;height:24px}
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+ clip-path:none;flex-shrink:0;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .balance>span{flex:none}
+@media(max-width:355px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:12px;padding-inline:5px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:17px;height:17px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:25px;height:21px}
+}
+@media(min-width:356px) and (max-width:385px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:4px;padding-inline:14px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:23px;height:23px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:28px;height:22px}
+}
+
+/* Traced upper instrument panel: fixed corner cuts, inset rim, top fasteners,
+   and a separate divider between the wordmark and the utility keys. */
+[data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:5px;padding-inline:20px}
+[data-studio-dock] .frame:has(.ref-studio)>.top::before{
+ border-image:url("trace-art/joined-header.png") 28 24 fill / 28px 24px stretch;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .brand-only{
+ flex:1 1 auto;min-width:max-content;position:relative;gap:8px;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .brand-only::after{
+ content:"";position:absolute;right:3px;top:7px;bottom:7px;width:1px;
+ background:#a87980;box-shadow:1px 0 #533746;pointer-events:none;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:37px;height:26px}
+[data-studio-dock] .frame:has(.ref-studio)>.top .brand-word{font-size:clamp(14px,4.35vw,22px);color:#f9e3cb}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+ position:relative;isolation:isolate;background:none;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance)::before{
+ content:"";pointer-events:none;position:absolute;z-index:-1;inset:3px 1px 2px;
+ border:solid transparent 5px;border-image:var(--utility) 5 fill / 5px stretch;
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:44px}
+[data-studio-dock] .frame:has(.ref-studio)>.top .balance{min-width:67px;padding-inline:7px;font-size:15px}
+@media(min-width:561px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:24px;column-gap:7px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:54px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{min-width:84px;font-size:16px}
+}
+@media(max-width:385px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:16px;column-gap:4px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .brand-only{gap:5px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:29px;height:23px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:13px;min-width:58px}
+}
+@media(max-width:355px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:13px;column-gap:3px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .brand-only::after{right:1px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .brand-word{font-size:13px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:25px;height:21px}
+ [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:12px;padding-inline:5px}
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn:not(.bell-btn){
+ --utility:url("trace-art/utility-settings.png");
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn:not(.bell-btn)::before{
+ border-image-slice:5 11 11 5 fill;border-image-width:5px 11px 11px 5px;
+}
+@media(min-width:386px) and (max-width:560px){
+ [data-studio-dock] .frame:has(.ref-studio)>.top{padding-right:13px}
+}

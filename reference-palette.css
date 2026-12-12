@@ -1,0 +1,323 @@
+/* Swatches sampled from the 853×1844 studio concept at their material
+   positions (backdrop, molded panels, three meters and warm labels). */
+:root[data-studio-dock]{
+ --ref-bg:#271926; --ref-back:#261826; --ref-ink:#fcead5; --ref-muted:#d8a49d;
+ --ref-rim:#a46d72; --ref-step:#52323e; --ref-panel:#3b2632;
+ --ref-recess:#2d1f2a; --ref-key:#5e3849; --ref-active:#6e3b46;
+ --ref-shadow:#1e131e; --ref-apricot:#ec8e77; --ref-edge:#fdd6b6;
+ --ref-food:#efb263; --ref-water:#82aabd; --ref-mood:#b3c484;
+ --bg:var(--ref-bg); --layer:var(--ref-panel); --ink:var(--ref-ink); 
+ --dim:var(--ref-muted); --line:var(--ref-rim); --warm:var(--ref-edge);
+ --mint:var(--ref-mood); --red:var(--ref-apricot);
+}
+[data-studio-dock] body{background:var(--ref-back);}
+[data-studio-dock] .frame{background:var(--ref-bg);border-color:var(--ref-step)}
+[data-studio-dock] .frame>.deck{background:linear-gradient(0deg,var(--ref-bg) 44%,transparent)}
+[data-studio-dock] .frame>.top,
+[data-studio-dock] .nav,
+[data-studio-dock] :is(.settings-btn,.balance,.icon,.btn,.shop-tabs button,.shelf-tabs button,.switch button){
+ color:var(--ref-ink);border-color:var(--ref-rim);
+ background-color:var(--ref-key);
+}
+[data-studio-dock] .frame:has(.ref-studio)>.top,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav,
+[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance),
+[data-studio-dock] .ref-play-actions .btn{
+ background-color:transparent;
+}
+[data-studio-dock] :is(.channel-meters,.channel-list .row,.pref-list,.rig-summary,.signal,.shop-total,.row,.create-panel,.studio-list,.switch,.mini){
+ background:var(--ref-panel);border-color:var(--ref-step);color:var(--ref-ink);
+}
+[data-studio-dock] .btn.white{background-color:var(--ref-apricot);color:var(--ref-shadow);border-color:var(--ref-apricot)}
+[data-studio-dock] .ref-play-actions .btn.white{background-color:transparent}
+[data-studio-dock] :is(.nav button[aria-current=page],.shop-tabs button[aria-pressed=true],.shelf-tabs button[aria-pressed=true],.switch [aria-pressed=true]){
+ background-color:var(--ref-active);color:var(--ref-ink);border-color:var(--ref-rim);
+}
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{background-color:transparent}
+[data-studio-dock] .frame:has(.ref-studio)>.top .brand-word,
+[data-studio-dock] .daycard :is(.need-caption,.need-value,.day-actions summary),
+[data-studio-dock] .ref-play-actions .stream-btn{color:var(--ref-ink)}
+[data-studio-dock] .frame:has(.ref-studio)>.top .brand-only::after,
+[data-studio-dock] .frame:has(.ref-studio)>.deck .nav button+button::before{background:var(--ref-rim);box-shadow:none}
+[data-studio-dock] .daycard .day-actions{border-color:var(--ref-rim)}
+[data-studio-dock] .daycard .day-actions summary>span:last-child{
+ background:var(--ref-key);color:var(--ref-ink);border-color:var(--ref-rim);
+ box-shadow:inset 0 1px var(--ref-rim),inset 0 -2px var(--ref-shadow);
+}
+[data-studio-dock] .daycard .day-actions[open] summary>span:last-child{background:var(--ref-active)}
+[data-studio-dock] .day-meters .need-line:nth-child(1){--ref-meter:var(--ref-food)}
+[data-studio-dock] .day-meters .need-line:nth-child(2){--ref-meter:var(--ref-water)}
+[data-studio-dock] .day-meters .need-line:nth-child(3){--ref-meter:var(--ref-mood)}
+[data-studio-dock] .day-meters progress[style*="#d67c68"]{--ref-meter:var(--ref-apricot)}
+[data-studio-dock] .daycard .need-line progress{background:var(--ref-shadow)}
+[data-studio-dock] .daycard .need-line progress::-webkit-progress-bar{background:var(--ref-recess);box-shadow:none}
+[data-studio-dock] .daycard .need-line progress::-webkit-progress-value{
+ background:var(--ref-meter);box-shadow:inset 0 1px var(--ref-edge),inset 0 -1px var(--ref-step);
+}
+[data-studio-dock] .daycard .need-line progress::-moz-progress-bar{
+ background:var(--ref-meter);box-shadow:inset 0 1px var(--ref-edge),inset 0 -1px var(--ref-step);
+}
+
+/* The mark already includes transparent padding on its 32px pixel grid.
+   Use a square render box so the pixel-art silhouette is never stretched. */
+[data-studio-dock] .frame>.top .studio-brand,
+[data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{
+ width:32px;height:32px;object-fit:contain;image-rendering:pixelated;
+}
+@media(max-width:385px){
+ [data-studio-dock] .frame>.top .studio-brand,
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:28px;height:28px}
+}
+@media(max-width:355px){
+ [data-studio-dock] .frame>.top .studio-brand,
+ [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:24px;height:24px}
+}
+
+/* Four persistent destinations; care no longer lives in a Studio disclosure. */
+.frame .deck .nav.nav-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.frame .nav.nav-four button{min-width:0;min-height:44px;white-space:nowrap}
+.frame .nav.nav-four button .item-icon{margin:0}
+@media(max-width:430px){
+ [data-studio-dock] .frame:has(.ref-studio)>.deck .nav.nav-four{padding-inline:12px;gap:3px}
+ .frame .deck .nav.nav-four button{flex-direction:column;gap:2px;padding-inline:1px;font-size:clamp(11px,3.1vw,13px)}
+ .frame .deck .nav.nav-four button .item-icon{width:23px;height:23px}
+}
+[data-studio-dock] .daycard .studio-clock,.studio-clock{
+ display:flex;min-height:44px;align-items:center;gap:8px;margin-top:9px;padding-top:5px;
+ border-top:1px solid var(--ref-rim,var(--line));color:var(--ref-ink,var(--ink));
+}
+.shop-subtabs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:5px;margin-bottom:9px}
+.shop-subtabs button{min-height:44px;padding:3px 5px;font-size:14px;line-height:1.15}
+.shop-subtabs button[aria-pressed=true]{color:var(--ink);background:var(--ref-active,#6e3b46);box-shadow:inset 0 -2px var(--ref-edge,var(--warm))}
+.work-screen h1{margin:7px 0 4px;font-size:clamp(23px,6vw,34px)}
+.work-screen .subline{max-width:45ch}
+.work-screen .work-list .row,.shop-screen .care-row{
+ padding:8px;border:1px solid var(--ref-step,var(--line));border-radius:4px;margin-bottom:6px;
+}
+.shop-screen .care-row .btn{min-height:44px;padding:4px 6px;font-size:12px;white-space:nowrap}
+.shop-screen .care-row .leaf{width:37px;height:37px}
+.shop-screen .care-row .leaf .item-icon{width:30px;height:30px}
+.shop-screen .care-row strong{overflow-wrap:anywhere}
+.shop-screen .care-row .stretch{min-width:0}
+.shop-screen .shop-kicker{font-size:17px;margin:17px 0 6px;color:var(--ref-ink,var(--ink))}
+.work-feedback,.shop-feedback{color:var(--ref-edge,var(--warm));margin:8px 0;font-weight:700}
+.work-feedback:empty,.shop-feedback:empty{margin:0}
+.shop-needs{color:var(--ref-ink,var(--ink));font-size:14px;margin:10px 0}
+.shop-screen .care-row .btn{width:auto;flex:0 0 auto;max-width:110px}
+.shop-screen .care-row .stretch{flex:1 1 0}
+.shop-screen .care-row .stretch strong{overflow-wrap:normal}
+@media(max-width:355px){
+ .shop-screen .care-row{column-gap:5px}
+ .shop-screen .care-row .leaf{width:30px}
+ .shop-screen .care-row .btn{padding-inline:4px;font-size:11px}
+}
+
+/* The two shop departments read as the main actions, not utility tabs. */
+.shop-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 10px}
+.shop-header h1{font-size:clamp(22px,6vw,32px);margin:0;line-height:1.15}
+.shop-header .shop-history{display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 9px;color:var(--ref-ink);font-size:13px;border:1px solid var(--ref-step);background:var(--ref-panel)}
+.shop-header .shop-history[aria-pressed=true]{border-color:var(--ref-rim);background:var(--ref-active)}
+.shop-header .shop-history .item-icon{width:20px;height:20px}
+.shop-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.shop-choices .shop-choice{
+ display:grid;grid-template-rows:46px auto 2.4em;align-content:start;justify-items:center;
+ min-width:0;min-height:126px;gap:4px;padding:7px 4px 9px;text-align:center;
+ border:2px solid var(--ref-rim);color:var(--ref-ink);background:linear-gradient(var(--ref-key),var(--ref-panel));
+ box-shadow:inset 0 2px var(--ref-step),inset 0 -3px var(--ref-shadow);
+}
+.shop-choice strong{font-size:clamp(16px,5vw,23px);line-height:1.05}
+.shop-choice small{font-size:clamp(11px,3.2vw,14px);line-height:1.2;color:var(--ref-ink)}
+.shop-choice-art{display:flex;align-items:center;justify-content:center;gap:1px}
+.shop-choice-art .item-icon{width:29px;height:29px}
+.shop-choice-art .item-icon:only-child{width:44px;height:44px}
+.shop-choices .shop-choice[aria-pressed=true]{background:linear-gradient(var(--ref-active),var(--ref-key));border-color:var(--ref-edge);box-shadow:inset 0 2px var(--ref-rim),inset 0 -3px var(--ref-apricot)}
+.shop-choices .shop-choice:focus-visible,.shop-header .shop-history:focus-visible{outline:2px solid var(--ref-edge);outline-offset:2px}
+.shop-screen .shop-followup{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shop-screen .shop-followup button{text-align:center}
+
+/* Working exhibit fronts, reconstructed from reference 02 on a pixel grid.
+   Shelf, sprites, and labels stay independent. The whole front is tappable. */
+.shop-screen .shop-header h1:not(:first-child){font-size:clamp(16px,4.2vw,25px);text-align:center;flex:1}
+.shop-screen .shop-header button[data-act="shop-section:spent"]{margin-inline-start:auto}
+.shop-exhibits{display:grid;grid-template-columns:1fr;gap:12px;max-width:560px;margin:0 auto 15px}
+.shop-display{
+ position:relative;display:block;width:100%;margin:0;padding:0 0 29px;
+ border:0;background:none;color:var(--ref-ink);text-align:center;
+}
+.shop-display .shop-display-art{
+ display:flex;align-items:flex-end;justify-content:center;gap:clamp(14px,6vw,36px);
+ width:100%;aspect-ratio:180/68;padding:0 6% 10.1%;
+ background:url("trace-art/shop-display.png") center / 100% 100% no-repeat;
+ image-rendering:pixelated;
+}
+.shop-display .shop-display-art img,.shop-display .shop-display-art svg{image-rendering:pixelated;filter:drop-shadow(2px 3px #241622)}
+.shop-display .shop-display-art.pc>:first-child{width:clamp(46px,16vw,86px);height:clamp(46px,16vw,86px)}
+.shop-display .shop-display-art.pc>:last-child{width:clamp(64px,23vw,126px);height:clamp(64px,23vw,126px)}
+.shop-display .shop-display-art.needs .item-icon{width:clamp(38px,13vw,73px);height:clamp(38px,13vw,73px)}
+.shop-display .shop-display-art.needs .display-bowl{width:clamp(54px,18vw,91px);height:clamp(54px,18vw,91px)}
+.shop-display-plaque{
+ display:grid;place-content:center;gap:2px;position:absolute;left:14%;right:14%;bottom:0;
+ min-height:51px;padding:4px 9px;
+ clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+ background:linear-gradient(#88474c,#6e3a43);box-shadow:inset 0 2px #db9688,inset 0 4px #a66364,inset 0 -3px #442736;
+}
+.shop-display-plaque strong{font-size:clamp(17px,5vw,25px);line-height:1.04}
+.shop-display-plaque small{font-size:clamp(11px,3vw,14px);line-height:1.2}
+.shop-display:focus-visible{outline:2px solid var(--ref-edge);outline-offset:3px}
+.shop-display:hover .shop-display-plaque,.shop-display:focus-visible .shop-display-plaque{background:linear-gradient(#9b5559,#79434b)}
+.shop-display:active .shop-display-plaque{filter:brightness(.9)}
+@media(max-width:355px){.shop-header .shop-history{padding-inline:6px;font-size:11px}}
+
+/* Traced exhibit stack. Opaque frame, light, props, glass, and enamel
+   plaque share the 228×152 grid. Russian labels are still real text. */
+.shop-exhibits{max-width:505px;gap:12px}
+.shop-display{padding:0;aspect-ratio:228/152;isolation:isolate}
+.shop-display .shop-display-art{
+ position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;
+ background:url("trace-art/display-case.png") center / 100% 100% no-repeat;
+}
+.shop-display .shop-display-art>*{display:none}
+.shop-display .shop-display-art::before,.shop-display .shop-display-art::after{
+ content:"";position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none
+}
+.shop-display-art.pc{--display-props:url("trace-art/display-hardware.png")}
+.shop-display-art.needs{--display-props:url("trace-art/display-needs.png")}
+.shop-display .shop-display-art::before{background-image:var(--display-props),url("trace-art/display-light.png")}
+.shop-display .shop-display-art::after{background-image:url("trace-art/display-glass.png")}
+.shop-display .shop-display-plaque{
+ left:0;right:0;bottom:0;height:100%;min-height:0;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ padding:53% 0 0;clip-path:none;box-shadow:none;
+ background:url("trace-art/display-plaque.png") center / 100% 100% no-repeat;
+ color:#fcead5;image-rendering:pixelated;
+}
+.shop-display .shop-display-plaque strong{font-size:clamp(17px,5.2vw,26px)}
+.shop-display .shop-display-plaque small{display:none}
+.shop-display:hover .shop-display-plaque,.shop-display:focus-visible .shop-display-plaque{
+ background:url("trace-art/display-plaque.png") center / 100% 100% no-repeat;filter:brightness(1.13)
+}
+.shop-display .shop-display-art.needs{background-image:url("trace-art/display-case-needs.png")}
+
+/* Reference-02 paint-over. Every layer shares the same opaque 228×152
+   grid; the old lettering was removed before adding the interactive text. */
+.shop-display:has(.shop-display-art.pc){
+ --rim:url("trace-art/shop-pc-rim.png?v=pc1");--glass:url("trace-art/shop-pc-glass.png?v=pc1");--enamel:url("trace-art/shop-pc-enamel.png?v=clean1");
+ --label-padding:53%;
+}
+.shop-display:has(.shop-display-art.needs){
+ --rim:url("trace-art/shop-needs-rim.png?v=clean1");--glass:url("trace-art/shop-needs-glass.png?v=clean1");--enamel:url("trace-art/shop-needs-enamel.png?v=clean1");
+ --label-padding:54%;
+}
+.shop-display .shop-display-art.pc,.shop-display .shop-display-art.needs{
+ background-image:var(--rim),var(--glass);
+ background-size:100% 100%,100% 100%;
+}
+.shop-display .shop-display-art::before,.shop-display .shop-display-art::after{content:none}
+.shop-display .shop-display-plaque,.shop-display:hover .shop-display-plaque,.shop-display:focus-visible .shop-display-plaque{
+ background-image:var(--enamel);padding-top:var(--label-padding);image-rendering:pixelated;
+}
+
+/* Contextual return from the locked topic, never on a regular shop visit. */
+.shop-goal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin:12px 0;padding:10px 12px;background:var(--layer);border-left:3px solid var(--warm)}
+.shop-goal strong,.shop-goal small{grid-column:1;color:var(--ink);font-size:15px;line-height:1.3}
+.shop-goal small{font-size:14px;color:var(--dim)}
+.shop-goal .btn{grid-column:1/-1;margin:0;min-height:44px;font-size:15px}
+@media(min-width:520px){.shop-goal .btn:only-of-type{grid-column:2;grid-row:1/3}}
+
+/* Replay archive: keep the current channel type and pixel palette. */
+#app .stream-archive{margin:8px 0;padding:0;background:#392531;border:1px solid #553340;border-radius:4px}
+#app .stream-archive summary{display:flex;align-items:center;gap:8px;padding:5px 8px;flex-wrap:wrap}
+#app .stream-archive summary small{color:#dca99f;margin-left:auto}
+#app .stream-archive summary:after{content:"+";font-size:21px;margin-left:auto}
+#app .stream-archive[open] summary:after{content:"−"}
+#app .stream-archive .list,#app .stream-archive p{margin:0 6px 6px}
+#app .stream-archive .row{background:#291b26}
+#app .clip-picker{margin-bottom:14px}
+#app .stream-archive .row{padding-inline:7px}
+
+#app .season{padding:0 10px;background:#3b2732;border-left:3px solid #ec8c75;margin:8px 0}
+#app .season summary{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.15}
+#app .season summary:after{content:"+";font-size:21px;margin-left:auto}
+#app .season[open] summary:after{content:"−"}
+#app .season-steps,#app .season-summary{padding:5px 2px 12px;color:#ffe9d9}
+#app .season-steps p,#app .season-summary p{line-height:1.26;margin:6px 0}
+#app .season-summary h2{color:#ffa894}
+#app .screen>.season-summary{border-left:3px solid #ec8c75;padding:12px;background:#3b2732;margin:10px 0}
+
+#app .season .goal-step{display:flex;align-items:center;gap:11px;padding:8px 0;border-top:1px solid #67424e}
+#app .goal-step .item-icon{width:28px;height:28px;flex-shrink:0;image-rendering:pixelated}
+#app .goal-step span{min-width:0}
+#app .goal-step small{display:block;color:#e0ada4;margin-top:3px}
+#app .goal-check{color:#d8e8ad;margin-left:auto}
+#app .season-steps p{font-size:16px}
+
+/* Existing studio palette; these hints use real production and audience state. */
+#app .series-note{padding:10px 12px;border-left:3px solid #ec8c75;background:#3b2732;margin:12px 0;color:#ffe9d9;font-size:17px;line-height:1.26}
+#app .cover-effect,#app .season-time{font-size:16px;line-height:1.3;color:#e0ada4;margin:8px 0}
+#app.big-ui .series-note,#app.big-ui .cover-effect{font-size:19px}
+#app .season-steps .btn{width:100%;margin-top:8px}
+#app [data-reach-until]{white-space:nowrap}
+
+#app .outlook{padding:7px 8px;background:#392531;border:1px solid #553340;border-radius:4px;margin:10px 0}
+#app .outlook-line,#app .outlook-meter{display:flex;align-items:center;gap:4px;justify-content:space-between;font-size:16px;flex-wrap:wrap}
+#app .outlook-meter .item-icon{width:24px;height:24px;image-rendering:pixelated}
+#app .outlook p{color:#ffa894;margin-top:8px;line-height:1.2}
+#app .outlook .btn{width:100%;margin-top:8px;min-height:44px}
+#app .shop-goal[aria-label="Подготовка"] .btn{grid-column:1/-1}
+#app .headrow h1{text-wrap:balance}
+
+/* Covers use only the room and inventory sprites already in this build. */
+#app .episode-cover{container-type:inline-size;background:#241622;border:1px solid #925c63;isolation:isolate;padding:0;image-rendering:pixelated;color:#ffe9d9}
+#app .episode-cover i{display:block;position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;image-rendering:pixelated}
+#app .episode-cover .still{background-size:cover;background-position:center}
+#app .episode-cover .setpiece{background:linear-gradient(90deg,#241622d9,transparent 76%)}
+#app .episode-cover .subject{inset:4% 4% 21% auto;width:43%;background-size:contain;background-position:center;filter:drop-shadow(0 2px 0 #211520bf)}
+#app .episode-cover .serial,#app .episode-cover .dur{position:absolute;background:#231623ec;color:#ffeddb;font-size:clamp(10px,8cqw,20px);line-height:1;font-weight:400;border-radius:0;padding:1.5cqw 2.5cqw}
+#app .episode-cover .serial{top:6%;left:4%;background:#913b48}
+#app .episode-cover .dur{bottom:6%;right:4%}
+#app .episode-cover strong{position:absolute;left:4%;bottom:9%;max-width:57%;font-size:11cqw;line-height:1;letter-spacing:0;text-shadow:1px 2px #241622;color:#ffe9d9}
+#app .theme-0 .still{background-image:var(--art-window);background-size:122% auto;background-position:49% 62%}
+#app .theme-0 .setpiece{background:var(--art-blind) 50% -37cqw/106% auto no-repeat,linear-gradient(90deg,#351223b8,transparent)}
+#app .theme-1 .still{background-image:var(--art-mountains);background-size:153% auto;background-position:46% 43%}
+#app .theme-1 .setpiece{background:var(--art-hanging-plant) 0% 40%/36% auto no-repeat,linear-gradient(90deg,#162c32ae,transparent)}
+#app .theme-1 .serial{background:#365653}
+#app .theme-2 .still{background:linear-gradient(128deg,#532941 0 43%,#eca06e 43% 47%,#532941 47% 50%,#f1bc82 50% 59%,#c66357 59% 100%)}
+#app .theme-2 .setpiece{inset:0 0 auto;height:22%;background:conic-gradient(#2b1d2c 25%,#ffe4b6 0 50%,#2b1d2c 0 75%,#ffe4b6 0) 0 0/12.5cqw 12.5cqw}
+#app .theme-2 .serial{background:#752d34}
+#app .theme-3 .still{background-image:var(--art-city);background-size:175% auto;background-position:51% 58%;filter:hue-rotate(-95deg)}
+#app .theme-3 .serial{background:#333963}
+#app .pose-1 .still{transform:scaleX(-1)}
+#app .pose-1 .subject{inset:1% 0 17% auto;width:48%}
+#app .pose-2 .subject{inset:4% 9% 22% auto;width:41%}
+#app .minimal .still{opacity:.68}
+#app .minimal .setpiece{display:none}
+#app .minimal .subject{inset:13% 27%;width:46%}
+#app .minimal .serial{background:#211521ce}
+#app .reel{border-color:#ed937d}
+#app .reel:after{content:"";position:absolute;inset:0 0 auto;height:5%;background:repeating-linear-gradient(90deg,#2c1a28 0 4%,#ffe4ca 4% 7%,#2c1a28 7% 10%)}
+#app .reel .serial{background:#ac3644}
+#app .coverpick button[aria-pressed=true]{border-color:#ffa894}
+#app .theme-1 strong{font-size:8.7cqw}
+#app .theme-3 .subject{filter:brightness(1.24) drop-shadow(0 2px 0 #211520bf)}
+#app .minimal.reel .subject{inset:22% 27% 10%;width:46%}
+#app .theme-0.minimal .subject{inset:1% 27% 18%}
+#app .theme-2.pose-1:not(.minimal) .subject{inset:12% 2% 20% auto}
+#app .reel .serial{font-size:clamp(10px,7cqw,19px)}
+
+/* Missing decorative files must not make keyboard controls or shop entries disappear. */
+[data-studio-dock] #app:not([data-art-actions]) .ref-play-actions .btn::before{background:#83404b;box-shadow:inset 0 -7px #532b3b,inset 0 4px #b66463}
+[data-studio-dock] #app:not([data-art-actions]) .ref-play-actions .white::before{background:#ed9179;box-shadow:inset 0 -7px #a04d51,inset 0 4px #fbc0a1}
+#app:not([data-art-pc]) [data-act="shop-branch:pc"],
+#app:not([data-art-needs]) [data-act="shop-branch:needs"]{
+ background:var(--ref-panel);box-shadow:inset 0 0 0 2px var(--ref-rim),inset 0 0 0 7px var(--ref-key)
+}
+#app:not([data-art-pc]) .shop-display-art.pc,#app:not([data-art-needs]) .shop-display-art.needs{
+ display:flex;align-items:center;padding-bottom:15%;background-image:none;
+}
+#app:not([data-art-pc]) .shop-display-art.pc>*,#app:not([data-art-needs]) .shop-display-art.needs>*{display:block}
+#app:not([data-art-pc]) [data-act="shop-branch:pc"] .shop-display-plaque,
+#app:not([data-art-needs]) [data-act="shop-branch:needs"] .shop-display-plaque{
+ height:23%;bottom:5%;left:4%;right:4%;padding:0;background:var(--ref-key);box-shadow:inset 0 2px var(--ref-rim)
+}
+#app main :is(button,summary){scroll-margin-block:6px}
+#app main:has(+.deck) :is(button,summary){scroll-margin-bottom:96px}
