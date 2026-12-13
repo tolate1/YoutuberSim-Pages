@@ -27,13 +27,13 @@
   note.textContent='Не удалось загрузить игру. Проверь соединение и попробуй снова.';
  }
  // Load the critical styles in parallel without blocking the status or retry button.
- for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=ux15","reference-palette.css?v=gear26","cutroom.css?v=care-stream24","awards.css?v=caption29"]){
+ for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=ux15","reference-palette.css?v=gear26","cutroom.css?v=care-stream24","awards.css?v=caption29","market.css?v=growth33","work.css?v=growth33","channel-personal.css?v=growth33","growth.css?v=growth33"]){
   const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=url;sheet.media='print';styles++;
   sheet.onload=()=>{sheet.media='all';styles--;finish()};sheet.onerror=fail;
   document.head.append(sheet);
  }
  const script=document.createElement('script');
- script.src='game.js?v=caption29';
+ script.src='game.js?v=growth33';
  script.onload=()=>{if(!app.querySelector('.frame'))return fail();game=true;finish()};
  script.onerror=fail;document.body.append(script);
 })();

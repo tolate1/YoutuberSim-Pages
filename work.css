@@ -1,0 +1,197 @@
+/* A shift has one primary action. Opening its terms never consumes time.
+   Colours, pixel type, gauges and sprites use the studio kit. */
+[data-studio-dock] #app .work-board{
+ --work-gap:8px;--work-action:100px;--work-inset:8px;
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+ align-items:center;gap:12px;padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+#app .work-board .work-feedback:empty{display:none}
+[data-studio-dock] #app .work-board .outlook{margin:0}
+#app .work-board .work-modes{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;
+ padding:3px;margin:0;background:var(--ref-recess);border:1px solid var(--ref-step);box-shadow:none;
+}
+#app .work-board .work-modes button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:3px;min-height:48px;line-height:1;padding:2px 3px;color:var(--ref-ink);
+ text-align:center;font-size:17px;border:none;box-shadow:none;background:transparent;
+}
+#app .work-board .work-modes small{font-size:13px;color:var(--ref-muted)}
+#app .work-board .work-modes [aria-pressed=true]{color:var(--ref-shadow);background:var(--ref-edge)}
+#app .work-board .work-modes [aria-pressed=true] small{color:var(--ref-key)}
+#app .work-board .work-offers{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+[data-studio-dock] #app .work-board .work-entry{
+ min-width:0;width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) var(--work-action);
+ align-items:start;gap:var(--work-gap);padding:var(--work-inset);background:var(--ref-panel);
+ line-height:1;box-shadow:inset 0 -2px var(--ref-recess);border:0;
+ scroll-margin:6px 0 calc(86px + env(safe-area-inset-bottom));
+}
+#app .work-board :is(.work-terms,.work-intro,.work-label){min-width:0}
+#app .work-board :is(.work-terms summary,.work-intro){
+ display:flex;align-items:center;gap:10px;list-style:none;padding-inline-start:4px;
+ min-height:50px;color:var(--ref-ink);text-align:left;
+}
+#app .work-terms summary{cursor:pointer}
+#app .work-terms summary::-webkit-details-marker{display:none}
+#app .work-board .work-art{height:32px;width:32px;flex:none}
+#app .work-board .item-icon{display:block;image-rendering:pixelated;margin:0}
+#app .work-board .work-art .item-icon{width:100%;height:100%}
+#app .work-board .work-entry strong{font-size:18px;line-height:1.1;display:flex;align-items:center;gap:9px}
+#app .work-board .work-entry strong i{
+ width:10px;height:6px;background:var(--ref-muted);flex:none;
+ clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%);
+}
+#app .work-board .work-terms[open] i{transform:rotate(180deg);background:var(--ref-edge)}
+#app .work-board .work-caption{
+ display:flex;align-items:center;gap:14px;color:var(--ref-muted);font-size:15px;
+ margin-top:3px;white-space:nowrap;line-height:1.12;
+}
+#app .work-board :is(.work-time,.work-low,.work-pay,.work-level){display:flex;align-items:center;gap:4px}
+#app .work-board .work-xp{color:var(--ref-food)}
+#app .work-board .work-low{color:#ffae91;gap:2px}
+#app .work-board .work-time :is(.clock-art,.item-icon),#app .work-board .work-low .item-icon{width:20px;height:20px}
+#app .work-board .work-go{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+ min-height:50px;width:100%;color:var(--ref-shadow);background:var(--ref-mood);
+ border:0;box-shadow:inset 0 2px #d1db9f,inset 0 -4px #85905e;
+ padding:1px 5px 5px;line-height:1.1;
+}
+#app .work-board .work-pay{font-size:19px}
+#app .work-board .work-pay .item-icon{width:24px;height:24px}
+#app .work-board .work-go small{font-size:14px}
+#app .work-board .work-go.is-danger{
+ color:var(--ref-ink);background:#7f343f;font-size:15px;
+ box-shadow:inset 0 2px var(--ref-apricot),inset 0 -4px #502335;
+}
+#app .work-board .work-facts{
+ margin-top:6px;padding:8px 10px 6px;width:calc(100% + var(--work-action) + var(--work-gap));
+ background:var(--ref-recess);font-size:15px;line-height:1.2;
+}
+#app .work-board .work-when,#app .work-board .work-costs{
+ display:flex;justify-content:space-between;align-items:center;gap:5px;
+}
+#app .work-board .work-when{color:var(--ref-edge);padding-bottom:6px;border-bottom:1px solid var(--ref-step)}
+#app .work-board .work-when b{white-space:nowrap}
+#app .work-board .work-costs{padding-top:6px}
+#app .work-board .work-cost{display:flex;gap:4px;align-items:center;white-space:nowrap}
+#app .work-board .work-cost .item-icon{width:22px;height:22px}
+#app .work-board .work-cost .shoot-cost{font-size:inherit}
+#app .work-board .work-cost b{color:var(--ref-ink);margin-left:2px}
+[data-studio-dock] #app .work-board .work-locked{
+ grid-template-columns:minmax(0,1fr) auto;align-items:center;color:var(--ref-edge);
+ background:var(--ref-recess);padding-block:5px;box-shadow:none;border:1px solid var(--ref-step);
+}
+#app .work-board .work-locked:disabled{opacity:1;transform:none;cursor:default}
+#app .work-board .work-locked .work-intro{min-height:44px;color:inherit}
+#app .work-board .work-locked:disabled .work-art{opacity:.72}
+#app .work-board .work-gate{display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap;color:var(--ref-muted);font-size:15px}
+#app .work-board .work-gate>span:not(.work-level){display:grid;justify-items:end;gap:6px}
+#app .work-board .work-level{gap:7px;margin-inline-end:4px}
+#app .work-board .work-level i{position:relative;width:12px;height:9px;margin-top:4px;background:currentColor}
+#app .work-board .work-level i::before{content:"";position:absolute;border:2px solid currentColor;bottom:8px;left:2px;width:4px;height:3px}
+#app .work-board .work-level i::after{content:"";position:absolute;width:2px;top:3px;left:5px;height:4px;background:var(--ref-recess)}
+#app .work-board .work-gate b{padding:10px;color:var(--ref-shadow);background:var(--ref-edge);font-size:16px}
+#app .work-board .work-power{color:var(--ref-ink)}
+#app .work-board .supply-alert{margin:0;line-height:1.15}
+#app .work-board .supply-alert button{min-height:44px}
+[data-studio-dock] #app .work-board .work-entry[data-impact=done]{box-shadow:inset 3px 0 var(--ref-mood);background-color:#373331}
+[data-studio-dock] #app .work-board .work-entry[data-impact=unlocked]{box-shadow:inset 3px 0 var(--ref-food);background-color:#453035}
+#app .work-board :is(button,summary):focus-visible{outline:2px solid var(--ref-food);outline-offset:1px}
+#app .work-board .work-modes [aria-pressed=true]:focus-visible{outline-color:var(--ref-shadow);outline-offset:-4px}
+#app .work-board .work-go:active{box-shadow:inset 0 3px var(--ref-shadow);padding-top:4px;padding-bottom:2px}
+#app.big-ui .work-board .work-caption{font-size:16px}
+@media (hover:hover){
+ #app .work-board summary:hover strong{color:var(--ref-food)}
+ #app .work-board .work-go:not(.is-danger):hover{background:#c9d894}
+ #app .work-board .work-locked[data-act]:hover,
+ #app .work-board .work-modes [aria-pressed=false]:hover{background:var(--ref-key)}
+}
+@media (prefers-reduced-motion:no-preference){
+ #app:not(.quiet-ui) .work-board [data-impact=done] .work-pay,
+ #app:not(.quiet-ui) .work-board [data-impact=unlocked] .work-art{animation:ys-tally 360ms steps(5) both}
+ #app:not(.quiet-ui) .work-terms[open] .work-facts{animation:ys-stamp 160ms steps(4) both}
+}
+@media (min-width:655px) and (min-height:511px){
+ [data-studio-dock] #app .work-board{--work-action:170px;--work-gap:12px;--work-inset:10px}
+ #app .work-board :is(.work-terms summary,.work-intro){gap:16px}
+ #app .work-board :is(.work-label,.work-intro>span+span){display:grid;grid-template-columns:minmax(135px,0.85fr) minmax(0,1fr);align-items:center;flex:1}
+ #app .work-board .work-caption{margin-top:0}
+ #app .work-board :is(.work-go,.work-modes button){flex-direction:row;gap:12px}
+ #app .work-board .work-modes button{min-height:44px}
+ #app .work-board .work-go small{font-size:15px}
+ #app .work-board .work-gate>span:not(.work-level){display:flex;align-items:center;gap:12px}
+ #app .work-board .work-when{padding-inline:6px}
+ #app .work-board .work-costs{justify-content:space-around}
+}
+@media (max-width:374px),(max-height:730px) and (max-width:529px){
+ [data-studio-dock] #app .work-board{--work-action:82px;--work-gap:5px;--work-inset:5px;gap:8px}
+ #app .work-board .work-offers{gap:7px}
+ #app .work-board :is(.work-terms summary,.work-intro){gap:6px;padding-inline-start:2px}
+ #app .work-board .work-caption{gap:8px;font-size:14px}
+ #app .work-board .work-low{font-size:13px}
+ #app .work-board .work-go small{font-size:13px}
+ #app .work-board .work-entry strong{font-size:17px}
+ #app .work-board .work-gate{gap:4px;font-size:14px}
+ #app .work-board .work-facts{font-size:14px;padding:6px}
+ #app .work-board .work-cost{gap:2px}
+ #app .work-board .work-cost .item-icon{width:19px;height:19px}
+}
+/* Two columns keep a 44px pay target per job even on a short phone. */
+@media (min-width:540px) and (max-height:510px){
+ [data-studio-dock] #app .work-board{
+  --work-inset:4px;--work-gap:5px;--work-action:78px;
+  padding:4px max(10px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:3px 10px;align-items:center;
+ }
+ #app .work-board .career-header{grid-column:2;grid-row:1}
+ #app .work-board .career-header h1{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%)}
+ #app .work-board .career-rank{gap:4px 8px;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto}
+ #app .work-board .career-rank i{grid-column:2;grid-row:1}
+ #app .work-board .career-rank span{grid-column:3;grid-row:1}
+ [data-studio-dock] #app .work-board>.outlook{grid-column:2;grid-row:2;padding:2px 5px 4px}
+ #app .work-board .work-modes{grid-column:1;grid-row:1/3;min-height:48px;padding:2px}
+ #app .work-board .work-modes button{font-size:16px;min-height:44px}
+ #app .work-board .work-modes small{font-size:12px}
+ #app .work-board .work-offers{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px 8px}
+ [data-studio-dock] #app .work-board .work-entry{padding:var(--work-inset);scroll-margin-bottom:calc(62px + env(safe-area-inset-bottom))}
+ #app .work-board :is(.work-terms summary,.work-intro,.work-go){min-height:44px}
+ #app .work-board :is(.work-terms summary,.work-intro){gap:6px;padding-inline-start:3px}
+ #app .work-board .work-art{width:27px;height:27px}
+ #app .work-board .work-entry strong{font-size:16px}
+ #app .work-board .work-caption{gap:8px;margin-top:2px;font-size:14px}
+ #app .work-board .work-low{font-size:13px}
+ #app .work-board .work-go{gap:0}
+ #app .work-board .work-go small{font-size:13px}
+ #app .work-board .work-pay{font-size:16px}
+ #app .work-board .work-pay .item-icon{width:20px;height:20px}
+ #app .work-board .work-gate{gap:5px;font-size:14px}
+ #app .work-board .work-gate b{font-size:14px;padding:8px}
+ #app .work-board .work-facts{font-size:14px;padding:5px}
+ #app .work-board .work-cost{gap:2px}
+ #app .work-board .work-cost .item-icon{width:18px;height:18px}
+ #app .work-board .supply-alert{grid-column:2;grid-row:3;gap:5px;padding:0 6px}
+ #app .work-board .supply-alert .alert-detail{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%)}
+ #app .work-board .supply-alert button{padding-inline:6px}
+}
+@media (min-width:540px) and (max-height:350px){
+ [data-studio-dock] #app .work-board{--work-inset:1px;gap:2px 8px;padding-top:1px}
+ #app .work-board .work-offers{gap:3px 6px}
+ [data-studio-dock] #app .work-board .work-entry{padding:1px 4px;border-width:0}
+ #app .work-board .work-art{width:24px;height:24px}
+ #app .work-board .work-modes button{gap:2px}
+}
+@media (min-height:511px) and (max-height:769px){
+ [data-studio-dock] #app .work-board{--work-inset:5px;gap:8px}
+ #app .work-board .work-offers{gap:6px}
+ #app .work-board .supply-alert{padding-block:3px}
+ #app .work-board .work-modes button{min-height:44px}
+}
+@media (max-width:660px) and (max-height:510px), (max-width:374px){
+ #app .work-board .work-caption{gap:4px}
+ #app .work-board .work-caption .work-low .item-icon{width:17px;height:17px}
+ #app .work-board .work-time :is(.clock-art,.item-icon){width:17px;height:17px}
+ #app .work-board .work-time{gap:3px}
+ #app .work-board .work-low{gap:1px}
+ #app .work-board .work-cost b{margin-left:1px}
+ #app .work-board .supply-alert .alert-detail{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%)}
+}

@@ -1,0 +1,61 @@
+/* One read-only growth signal. Pixel cuts and colors follow the studio HUD. */
+.ys-growth-layer {
+ position:fixed;z-index:65;
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ pointer-events:none;user-select:none;-webkit-user-select:none;
+}
+.ys-growth-layer * {pointer-events:none}
+.ys-growth {
+ position:absolute;visibility:hidden;width:max-content;white-space:nowrap;
+ font:inherit;line-height:1;text-shadow:0 2px var(--ref-shadow,#1e131e);
+ filter:drop-shadow(0 3px var(--ref-shadow,#1e131e));
+}
+.ys-growth .growth-line {
+ --cut:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
+ position:relative;display:flex;align-items:center;padding:8px 0;
+ background:var(--ref-rim,#a46d72);clip-path:var(--cut);
+}
+.ys-growth .growth-line::before {
+ content:"";position:absolute;inset:2px;clip-path:var(--cut);
+ background:var(--ref-panel,#3b2632);box-shadow:inset 0 2px var(--ref-key,#5e3849),inset 0 -2px var(--ref-recess,#2d1f2a);
+}
+.ys-growth .growth-line>span {
+ position:relative;display:grid;align-items:center;grid-template-columns:32px auto;
+ gap:2px 6px;padding:0 12px;color:#c3d891;
+}
+.ys-growth .growth-line>span+span {border-left:2px solid #6b4050}
+.ys-growth .growth-line>.growth-views {color:#abd4df}
+.ys-growth .growth-line .item-icon {grid-row:1/3;image-rendering:pixelated;width:32px;height:32px;margin:0}
+.ys-growth small {color:var(--ref-ink,#fcead5);font:inherit;font-size:13px}
+.ys-growth b {font:inherit;font-size:21px;font-variant-numeric:tabular-nums}
+#app.big-ui~.ys-growth-layer .ys-growth[data-fit=full] small {font-size:16px}
+#app.big-ui~.ys-growth-layer .ys-growth[data-fit=full] b {font-size:24px}
+.ys-growth:not([data-fit=full]) .growth-line {padding:5px 0}
+.ys-growth:not([data-fit=full]) .growth-line>span {display:flex;gap:4px;padding:0 9px}
+.ys-growth:not([data-fit=full]) .item-icon {width:24px;height:24px}
+.ys-growth:not([data-fit=full]) small {display:none}
+.ys-growth:not([data-fit=full]) b {font-size:18px}
+.ys-growth[data-fit=stack] .growth-line{display:grid;gap:4px;padding-block:7px}
+.ys-growth[data-fit=stack] .growth-line>span+span{border:0}
+.ys-growth[data-fit=logo] .growth-line>span {padding:0 6px;gap:3px}
+.ys-growth[data-fit=logo] .item-icon {width:20px;height:20px}
+.ys-growth[data-fit=logo] b {font-size:16px}
+#app .top .brand-only.growth-slot>:not(.action-receipt),#app .top .brand-only.growth-slot::after {visibility:hidden}
+.ys-growth.growth-out {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+ #app:not(.quiet-ui)~.ys-growth-layer .ys-growth {transition:opacity 170ms}
+ #app:not(.quiet-ui)~.ys-growth-layer .growth-line {animation:growth-in 460ms both}
+ #app:not(.quiet-ui)~.ys-growth-layer .growth-line>span {animation:growth-pop 360ms both}
+ #app:not(.quiet-ui)~.ys-growth-layer .growth-line>span+span {animation-delay:55ms}
+}
+@keyframes growth-in {
+ 0% {transform:translateY(6px);opacity:0}
+ 34% {transform:translateY(-2px);opacity:1}
+ 63% {transform:translateY(1px)}
+ 100% {transform:none}
+}
+@keyframes growth-pop {
+ 0% {transform:translateY(3px);opacity:0}
+ 58% {transform:translateY(-1px);opacity:1}
+ 100% {transform:none}
+}

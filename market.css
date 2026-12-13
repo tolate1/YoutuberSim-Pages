@@ -1,0 +1,156 @@
+/* The two short shelves preview a single offer each. Picking a sprite is free;
+   using the distinct action beneath it is the only transaction. */
+#app .shop-screen:has(.market-grid){
+ width:100%;max-width:780px;padding-bottom:calc(94px + env(safe-area-inset-bottom));
+}
+#app .shop-screen:has(.market-grid) .shop-followup button[aria-pressed=true]{
+ color:var(--ref-shadow);background:var(--ref-apricot);border-color:var(--ref-apricot);box-shadow:none;
+}
+#app .market-grid{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+}
+#app .market-card{
+ --shelf-color:var(--ref-food);display:grid;grid-template-columns:minmax(0,1fr) max-content;
+ align-items:center;min-width:0;gap:4px 8px;padding:8px;
+ background:var(--ref-panel);color:var(--ref-ink);box-shadow:inset 0 2px var(--ref-step),inset 0 -3px var(--ref-shadow);
+}
+#app .market-card[data-market-stat=water]{--shelf-color:#92c3c4}
+#app .market-card[data-market-stat=mood]{--shelf-color:var(--ref-mood)}
+#app .market-card[data-impact=done]{
+ box-shadow:inset 3px 0 var(--ref-mood),inset 0 -3px var(--ref-shadow);
+ background:#373331;
+}
+#app .market-card .market-strip{
+ display:grid;grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+ border:0;border-radius:0;padding:0;margin:0 0 2px;box-shadow:none;background:none;min-width:0;
+}
+#app .market-strip .market-sample{
+ position:relative;display:grid;place-items:center;align-content:center;gap:2px;
+ min-width:0;width:100%;min-height:60px;margin:0;padding:3px 0 4px;line-height:1;
+ font-size:14px;cursor:pointer;background:var(--ref-recess);color:var(--ref-edge);
+ border:0;border-radius:0;box-shadow:inset 0 2px var(--ref-shadow);overflow:visible;
+}
+#app .market-strip .market-sample .item-icon{
+ width:32px;height:32px;margin:0;image-rendering:pixelated;
+}
+#app .market-strip .market-sample[aria-pressed=true]{
+ color:var(--ref-shadow);background:var(--shelf-color);
+ box-shadow:inset 0 2px #fff3d56b,inset 0 -3px #24142155;
+ clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+#app .market-strip .market-sample:active{translate:0 2px}
+#app .market-strip .market-sample:focus-visible{
+ outline:2px solid var(--ref-ink);outline-offset:-4px;z-index:1;
+}
+#app .market-strip .market-sample[aria-pressed=true]:focus-visible{
+ outline-color:var(--ref-shadow);
+}
+@media(hover:hover){
+ #app .market-strip .market-sample:not([aria-pressed=true]):hover{
+  box-shadow:inset 0 0 0 2px var(--shelf-color);
+ }
+}
+#app .market-card .market-title{min-width:0;display:grid;gap:2px;line-height:1.13}
+#app .market-card .market-title strong{font-size:17px;font-weight:700;overflow-wrap:normal}
+#app .market-card [data-care-summary]{color:var(--ref-edge);font-size:14px}
+#app .market-card .btn{
+ width:auto;min-width:86px;min-height:44px;margin:0;padding:4px 8px;line-height:1.05;font-size:15px;
+}
+#app .market-card .btn:not(:disabled){background:var(--ref-key);border-color:var(--ref-rim);color:var(--ref-ink)}
+#app .market-card .btn:disabled{opacity:1;color:#c59f9e;background:var(--ref-recess);border-color:var(--ref-step);box-shadow:none}
+#app .market-card .care-values{
+ grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;
+}
+#app .market-card .care-values:empty{display:none}
+#app .market-card .care-values .ys-clock{
+ padding-left:0;padding-right:10px;color:var(--ref-ink);border-right:2px solid var(--ref-step);
+}
+#app .market-card .care-values .ys-chip{font-size:15px;padding-left:0}
+#app .market-card.market-fun{grid-template-columns:32px minmax(0,1fr) max-content}
+#app .market-fun .leaf{width:32px;height:32px;padding:0;border:0;background:none;box-shadow:none}
+#app .market-fun .leaf .item-icon{width:32px;height:32px}
+#app.big-ui .market-card .market-title strong{font-size:19px}
+#app.big-ui .market-card .btn,#app.big-ui .market-strip .market-sample{font-size:16px}
+@media(max-width:359px){
+ #app .market-card{padding:7px;column-gap:5px}
+ #app .market-card .market-title strong{font-size:16px}
+ #app.big-ui .market-card .market-title strong{font-size:18px}
+ #app .market-card .care-values{column-gap:5px}
+ #app .market-card .care-values .ys-chip{font-size:14px}
+ #app .market-card .btn{padding-inline:6px;font-size:14px}
+ #app .market-card [data-care-summary]{font-size:13px}
+}
+@media(min-width:540px){
+ #app .market-pantry{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .market-card .care-values{column-gap:4px}
+ #app .market-card .care-values .ys-chip{font-size:14px;padding-right:2px}
+ #app .market-card .care-values .ys-clock{padding-right:7px}
+}
+@media(min-width:690px) and (min-height:501px){
+ #app .shop-screen:has(.market-grid) .shop-needs{margin-block:20px}
+ #app .market-pantry{gap:14px}
+ #app .market-card{padding:12px;row-gap:7px}
+ #app .market-card .market-title strong{font-size:18px}
+ #app .market-strip .market-sample{min-height:70px;font-size:16px}
+ #app .market-card .care-values{column-gap:12px}
+ #app .market-card .care-values .ys-chip{font-size:16px}
+ #app .market-card .care-values .ys-clock{padding-right:14px}
+ #app .market-card.market-fun{grid-template-columns:32px minmax(0,1fr) auto max-content}
+ #app .market-fun .care-values{grid-column:3;grid-row:1;margin-right:10px}
+ #app .market-fun .btn{grid-column:4;grid-row:1;min-width:129px}
+}
+@media(min-width:540px) and (max-height:500px){
+ [data-studio-dock] #app .shop-screen:has(.market-grid){
+  display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:start;column-gap:10px;
+  max-width:860px;padding:3px 12px calc(68px + env(safe-area-inset-bottom));
+ }
+ [data-studio-dock] #app .shop-screen:has(.market-grid) :is(.shop-header,.shop-followup){margin:0;align-self:center}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) .shop-header h1{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%)}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) #shop-content{grid-column:1/-1;min-width:0}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) .ys-gauges{margin-block:4px 7px}
+ #app .market-grid{gap:7px}
+ #app .market-leisure{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .market-card{padding:5px;column-gap:5px;row-gap:2px}
+ #app .market-card .market-strip{margin-bottom:0}
+ #app .market-card .market-title strong{font-size:16px}
+ #app .market-strip .market-sample{min-height:53px;gap:1px;padding:2px 0 4px}
+ #app .market-card .btn{padding-inline:5px;font-size:14px}
+ #app .market-card .care-values{gap:1px 5px}
+ #app .market-card [data-care-summary]{font-size:13px}
+ #app .market-card .care-values .ys-chip{line-height:20px;font-size:14px}
+ #app .market-card .care-values .item-icon{width:18px;height:18px}
+}
+/* On a short landscape phone, fold the three gauges into the subnav.
+   Preserve 44px minimum hit areas instead of letting the dock cover costs. */
+@media(min-width:540px) and (max-height:365px){
+ [data-studio-dock] #app .shop-screen:has(.market-grid){
+  grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:8px;
+ }
+ [data-studio-dock] #app .shop-screen:has(.market-grid) .shop-header{gap:4px}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) .shop-history{
+  width:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;gap:0;font-size:0;
+ }
+ [data-studio-dock] #app .shop-screen:has(.market-grid) .shop-history .item-icon{width:24px;height:24px}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) #shop-content{display:contents}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) #shop-content>*{grid-column:1/-1}
+ [data-studio-dock] #app .shop-screen:has(.market-grid) #shop-content .ys-gauges{
+  grid-column:3;grid-row:1;align-self:center;gap:6px;margin:0;
+ }
+ #app .shop-screen .shop-needs .ys-gauge{gap:2px;min-width:62px;font-size:15px}
+ #app .shop-screen .shop-needs .ys-gauge .item-icon{width:18px;height:18px}
+ #app .market-grid{margin-top:5px}
+ #app .market-card{padding:3px 4px;row-gap:1px}
+ #app .market-strip .market-sample{min-height:50px;padding:0 0 2px}
+ #app .market-card .care-values .ys-chip{line-height:18px}
+ #app .market-leisure{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .market-card.market-fun{grid-template-columns:32px minmax(0,1fr);align-content:space-between}
+ #app .market-fun .care-values{display:grid;grid-template-columns:1.13fr 1fr;gap:2px 6px;grid-row:2}
+ #app .market-fun .care-values .ys-chip{padding-inline:0;border:0}
+ #app .market-fun .btn{grid-column:1/-1;grid-row:3}
+ #app .market-leisure+.shop-kicker{margin-top:24px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app:not(.quiet-ui) .market-sample[aria-pressed=true] .item-icon{animation:market-lift 180ms steps(3) both}
+}
+@keyframes market-lift{from{transform:translateY(2px)}60%{transform:translateY(-2px)}to{transform:none}}
+

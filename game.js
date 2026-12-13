@@ -52,6 +52,21 @@ const prizeMetals=['Медная','Бронзовая','Янтарная','Би�
 const awardNumber=i=>awardSteps[i]??(i-awardSteps.length+1)*1000000;
 const awardCount=n=>n<1000000?awardSteps.filter(k=>k<=n).length:awardSteps.length+Math.floor(n/1000000);
 const maxAwards=awardCount(Number.MAX_SAFE_INTEGER);
+// Profile IDs, never player-supplied image URLs or CSS. Profiles are optional
+// in v3, so opening an old game does not add fields or reset progress.
+const channelAvatars=[['headset','Наушники'],['camera','Камера'],['mood','Смайлик'],['broadcast-mic','Микрофон'],['music','Нота']];
+const channelBanners=[['sunset','Закат'],['camp','Лагерь'],['race','Гонки'],['signal','Сигнал']];
+const channelNameLimit=20;
+function channelName(value){
+ if(typeof value!=='string'||value.length>100)return '';
+ const s=value.normalize('NFC').trim().replace(/\s+/gu,' ');
+ return Array.from(s).length<=channelNameLimit&&/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(s)&&
+  !/[<>\p{Cc}\p{Cs}\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u.test(s)?s:'';
+}
+function channelProfile(raw){
+ const pick=(options,key)=>options.find(([id])=>id===key)?.[0]??options[0][0];
+ return {name:channelName(raw?.name)||'Мой канал',avatar:pick(channelAvatars,raw?.avatar),banner:pick(channelBanners,raw?.banner)};
+}
 const fresh=()=>({v:3,workXP:0,needs:{minutes:480,food:100,water:100,mood:100,over:false},cash:0,subs:0,earned:0,theme:0,draft:null,live:null,feed:[],events:[],streams:[],gear:[],spending:[],starter:false,partnerAt:null,seq:1});
 let persisted=null, storageNotice='';
 const BACKUP=KEY+'-backup';
@@ -75,6 +90,7 @@ function decodeSave(raw){
     (r.moments==null||r.moments.every(choice)))||!s.events.every(count))return null;
   if(s.teaser!=null&&(!count(s.teaser)||!s.feed.some(x=>x.id===s.teaser&&!x.used)))delete s.teaser;
   if(s.creatorAwards!=null&&(!count(s.creatorAwards)||s.creatorAwards>awardCount(s.subs)))return null;
+  if(s.channelProfile!==undefined)s.channelProfile=channelProfile(s.channelProfile);
   const l=s.live,d=s.draft;
   if(l&&(!topic(l.theme)||![2,3].includes(l.max)||!l.origin.every(x=>count(x.n))||!l.choices.every(choice)||l.choices.length>l.max||(l.peak!=null&&!count(l.peak))))return null;
   if(d&&(!topic(d.topic)||!count(d.format)||!kinds[d.format]||![1,2,3].includes(d.stage)||!['video','short'].includes(d.mode)))return null;
@@ -117,7 +133,7 @@ function syncWindow(){
  let raw;
  try{raw=localStorage.getItem(KEY)}catch{return false}
  if(raw===persisted)return false;
- stopAwardReveal();
+ clearGrowth();stopAwardReveal();
  S=read();recap=null;selected=null;workNote='';shopNote='';shopReturn=null;
  if(!['studio','channel','shop','jobs'].includes(page))go('studio');
  if(!restored&&!saveBlocked)storageNotice='Прогресс обновлён из другого окна.';
@@ -144,6 +160,7 @@ function save(){
   try{localStorage.setItem(BACKUP,raw)}catch{
    storageNotice='Игра сохранена, но не хватило места для резервной копии.';
   }
+  return true;
  }catch{storageNotice='Не удалось сохранить игру. Проверь свободное место перед выходом.'}
 }
 let shopReturn=null;
@@ -156,15 +173,50 @@ function spendTime(minutes,food,water,mood){
  n.over=n.food===0&&n.water===0;
  return !n.over;
 }
-const careGoods={meal:{name:'Горячий обед',icon:'food',price:3},movie:{name:'Посмотреть фильм',icon:'cover',price:4}};
+// Hand-drawn 32×32 pantry sprites. Embedded like the original inventory so
+// fresh loads, old saves and the spending history never need a second fetch.
+Object.assign(inventorySprites,{
+ "care-oats": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEKklEQVR4Ae3BX2gbdQDA8e9dw8BFHTVHwMqynT17C8OH/Xk7ZfRhq+iDDClMKz4M9xSmgw0Z86EtiPShhYKdMNxEKNuQupURM1jHmFDTQql1PqwxzSXXdbRqdq3teuuxrs3Z32wkhKTNxA1EPx/+8ySeEE1RPVaZtiWxqoonQFNUL5WJ8cGHTXgzc5jmnZaZhdlWVvh4zDRF9VKZGJnhG5Qi8xhpiuqlMjEywzcQotEBilXxmGiK6u3YXMOul0MI0egAQld3DNO2JFb5qJCmqB4VMG1LYlVbRwQhGh1A6OqOYdqWRAEfa9AU1WNV8mYvldC37/dYsWNzDUI0OoDQ1R3DtC2JIhIlaIrqsSJ5s5e/48BrEdo6IkSjAwhd3TFM25IowUcRTVG9VCZG3pVz3/Iozpy6RFtHhGh0AOHw8ffp6o5RjkQBTVG9VCZGzl3kam8fa2kw/BS6Er/HmVOXaOuIEI0OIGzTQ+zdvw9B374f07YkilSxSlNUL5WJkXMXudrbR16D4UcLbaDaTVOzcY6phU0IL+6uZ2akj/7kRtK3HyD8+EMSd3EJYZseQsj8nKY2XMvhyAHOfXWlZWZhtpUCPspoMPzkggY5QM7GCehhckGDvYCcjTPdfxphtzJBQA8jNBjvMJ1M8KcJhu0Q6/FRQoPhR5CzcaaTCYSAHkbOxskL6GHyckEDORtHCOhhppMJhN3KBAE9TI7yfKwjoIfJBQ1ygJyNM51MIAT0MMJ0MgHJBEJAD5MLGlQHDeRsnEr4KHD88Ke0fXYCttTz0K3rCL/3nyYvoIcpFNDDFJKzcfJyQYO8Ex+1U4qPIr+mLYI1L/BQ0EB+agOBLfWUdOs6xXJBg2LD38Upp4pVMwuzrb9NzrccfO91ZEnm42sJXnn+aR4suPjkKrylZbylZbylZbylZbylZTx/CM8fwvOH8PwhPH8IITs1yb35eVq/t6ieTCN80vk1pm1JFJEpMjE2jjA6NILQ3J/GdRxcx8F1HFzHwXUcXMfBdRxcx8F1HFzHITs1SXZqkvafbITRoRHW46PIxcuDhOq20nO0kcaOHh56tZZizf1pRodG6DnayPzdOQqNDo1wcIi/XLw8SDkyBUzbki7E4kyMjSP0HG2kWHN/GmF0aAShuT/NwS/6KNayp46WPXUIF2JxTNuSKKGKIs9trG6RJImdO15i8f593q3fSaHPv7lGz+AoeXcmf+HLQ/so9OauWuamZxEuXh4kkbrNzMJsKyVIlKApqnf25DFCdVt55tlNlDN/d45SJsbGyWuKtGPalkQZEmVoiuqdPXkMIVS3lUpMjI1TqCnSjmlbEmuQWIOmqB4rzp48xqNoirQjmLYlsQ6JCmiK6r31hsGRI2+zls7O81yIxTFtS6JCPh5BZ+d5/mkSFdIU1aMCpm1J/O/f5A/SE7It4kjyggAAAABJRU5ErkJggg==",
+ "care-apple": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADRElEQVR4Ae3BPWwbVQDA8f/zOZEIKB/0pDDYohedmgzZUsTEkIGFqZm8VGJCYmQEAZIjQKxkhjHLTSQCIVVZQQx4oTLIcV99qT+SHHqxHVObxs75kZNi6XQ6f5WUBX4//vMEL4BtWpoYUrmCCMENsk1Lc2XH2SQsX6wR+PrTIlK5gpAkz8E2Lc0VqVzBNdu09I6zSVi+WGPgwb5HHMGUbNPSBx+/QeDtL35BKlfYpqV3nE0G8sUaAXnYJPC4cEE5d45UriDCYEqvzi1ln7Zm6D7tc34xS/cymd1xNgnkizX+OPsTedikfvaMx4ULGsqnnDtHKlcQI8GUpHLFt78+ISpfrCEPm8jDJvbqIvbqIoFy7hypXMEQSSZgm5ZmiPc+u8Ped78RsFcXCTzY9wiUc+dI5QpGEIxgm5bmysHWBlE/PWuzn29xttwmqpw7JyCVKxhDMIRtWvpga4M4x6ctvqq2CXyQeplh3v35EQGpXMEQghi2aemDrQ3Mu7eZu3efQPmTzwl8k/MIFOkTuEOCwIfvv8nAw+8fMlDwunxZeoJUriCGQYRtWvpgawPz7m3m7t1nYKZVpnPc5LVEn0etS24huIVg4MdcjfnTOl7RI0y1fd5aWuT3C5Gtd5rbRCQJsU1Lf7TyOuO8k3qJaWXSKRzQUrmCkAQRa8uzRHX2dlG5I45PW9y0BEOo3BGdvV06e7uo3BE3IZNOYZuWJiTJCCp3ROD4tMWLkiDih+pf3JSC1yVQ6vkMkyTG8WmLf0uCGAWvyz9V8LpMIkmMUs8Hr8va8izTKnhdwko9n1EMQuqd5vbJpZFdX5hnyUig2j7mKwaTKHhdVNsnqtHXDDiVKlK5gpAkQ5R6PiszBgWvy9ryLHEKXpdRSj2fcQQxbNPSmXSKwMqMwfMo9XzCnEoVqVxBRIIxSj2faZV6PpMyiFHvNLdPLo3s+sI8gUZfs2QkGKfU82n0NVFOpYpUriCGwRD1TnP75NLIri/ME2j0NUtGgrBSz6fR1zT6mkZfE8epVJHKFQwhGMM2Lc2VTDrFtJxKFalcwQiCCdmmpTPpFANOpUpYJp1iwKlUCUjlCsYQTME2Lc01qVxBiG1ammtSuYL/TehvhBBylE6wiZgAAAAASUVORK5CYII=",
+ "care-burger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAECElEQVR4Ae3BUUjUdwDA8e9PDRHU9PjjDa3DP/6rUWbYCtaDD4O1WBq3YLQ9+RAG0cseMhhzbdYWRGsPY1AHilBvjkGKzbCCPUgkaytsKu36y/+4U+mOP3+dJxzhjv/uR/eD/447vWMPY9Dnw2v/NUEJDE13KYJpW4IiCTZhaLpL1lSok2K8ffonFNO2BBsQFGBoukvGVKgTpb6jB2l5chClvqOH5clB8knGEhy+9AjJtC1BHoI8DE13p0KdSOU+P7nSTpxC6jt6WJ4cREnGEkiHLz3CtC1BDkEOQ9PdqVAn5T4/tXuOIa3OjqGknTilSsYSSIcvPcK0LYFHGR6GprtToU7KfX5q9xxDWp0dQ0o7cdJOHKW+o4fN1Hf04HWv7yCGprt4lFHA6uwYq7NjpJ04aSdOruXJQXLVd/TgtTw5yGYqyCPtxCn3+ZHKfX6ktBNnM8uTg3glYwk2U0GOZCyBVMM/lfv85Eo7cQpJxhIUQ5BlaLo7/vAUA6fvIp3pasCrZnsDxUjGEuRz7XYCSfuwkoHzYUzbEmQIMgxNd78bfgdlJryI/eNLvM50NVCKa7cTeJ0KvcfzqMlMeBFp4HwY07aEIMvQdDdwYCuh70/wPGoyE15Eat3ZxI6AwcDpu5RiZW8KY1cdSuvOJpRPPvoZ07YEGYIMQ9PdwIGtnD23H2kmvEghrTubUGbCi5h/rKAYu+ooxsRonOivf2LalhBkGZruknXj0A7autoI3rrPkaAfZWI0jnL23H6Ub795zEa+2tLA+EKK4dgCimlbggyBh6HpLhk3Du3Aq62rDSV46z5Hgn7ymRiNM3r8XZSnt5+ijC+kGI4tIJm2JcgSZBma7j4ZbqU60MLnJ37j6LYqChlfSPHQn+RI0I80MRrnULyGo9uqyGd8IYX06dU6InM2xy+8wLQtQYYgy9B099aXbyA179ZQLveukM/XP7yFtBadR7ncu0I+H5/8C+X4hReYtiXIEmQZmu62b2+k2bcFr+4PXiI179ZQqgMtKGvRefKJzNlI07/UMb2UQoo460hPYkuYtiXIqCCPfY1VKDdHeGUkifTFZzWsReeRqgMtVAdaWIvOo0TmbG6OVAKVvJJiIwIPQ9Pd9u2NNPu2oOxrrEKZXkoRcdYZuuojn8iczc2RSnJFnHWUJ7ElTNsSZFWQR8RZR4k46+Q62eswdNWHV2TO5uJQGbBOKcrIcaW7iet97Vzva2cjJ3sdlMiczcWhMgq50t1EsLWWYGstuQQ5DE137/UdpG7fXjazMv07xXjwOInUf+cZpm0JPAR5GJruknGv7yD/xoPHSaT+O8+QTNsS5BBswNB0l6z+99+kFP13nqGYtiUoQFAkQ9NdSmDaluC1/4O/ARNHfnh64f1WAAAAAElFTkSuQmCC",
+ "care-soup": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADoklEQVR4Ae3BwWtbdQDA8e+vTcq6NNTSt9JFJIm8oXRg8E12sEIvuXjaSsIuvcr06MXLGLMdtHj2HyiIJwlkiLsFXA/zZFPewUDNj733Dj7T+ChhWfJgK3nmJ3nyCEnTiCDCPh9ee+2/JpiCrmUDLkB6luCCBBPoWjZg4Gi3wCQ1abO1f0hIepbgHIIxdC0b0He0WyCqJm2msbV/iCI9SzCCYIiuZQP6jnYLhGrSplT1mEbR0Ija2j9EkZ4liBBE6Fo2ONotIPK3UXbu3uffUDQ01vQMNWmztX+I9CzBgGBA17LB0W4Bkb/Nzt37jJJLzTPstw97vPnTDMNM12dY0dBQtvYPkZ4l6IsxJKg8IpRLzRNaN5Jk8hvYlQOabg/lydtt5HGLO0aapttjHNP1UUpVj6KhETVLn65lg6PdAiJ/m4dffUsuNc9qMs66keTGp19w4+YirWcOrWcOyuMrz7GXXiKPW+jvvMH1s0s8vvIce+klN+fnSSQFl4I4ywtzLC/MERcBq8k4J+0z1q5epvB+iie/+tun3dZOjDHWjSRKomuiNN0eykpqBnncIiSPW+zR4m/pRTL5Da5czvHH91+jrKSSPK22GSVGRFB5RKjp9vhL5QBlJTVD6F46jbLnOCj30mlCTbdHBkh0TX5xe6ykZjhPjIGatFGKhkap6hFaSSVRMvkNQnblAOVeOs2e4xDK5DfIAHblAGUlNcPTahvl1kfXuQXUpE1UjIFS1aNoaKzpGR7oGWrSplT1CD2t/sC6kaTp9oj6JP4WTbeH0vzmR5R6o0PIdH2KhkZN2oRKVY9QjIh6owPYKGt6hi8/+xwlqDzi4Xc/c1Gm6/Pgzgcot4CatAmVqh5RggFdywbbH79L6Npqgqg1PcMkNWkzTr3RwXR9lLLpID1L0BdjyLXVBKPUpM206o0Ok8SIMF2fa6sJ/ol6o8N5TNdnlFkGTrutnWZbbL93dZHlhTmmtbwwx+mLV4xz0j5DKZsO0rMEAzMMMV2feqPDtOqNDuOYrs84s0Scdls7zbbYXkokiIuA5YU5Jqk3Opy+eMU4pusTKpsO0rMEEbMMOe22dpptsb2USFD7vUtcBCwvzDFKvdFhHNP1OWmfESqbDtKzBEMEY+haNqBvM5cmlEvNM4np+kSVTQdFepZgBMEEupYN6NvMpSkaGucpVT1CZdNBkZ4lOIfgAnQtG2zm0kyjbDpIzxJMILggXcsGTEF6luC1/4M/Aet2bl42OS04AAAAAElFTkSuQmCC",
+ "care-lemon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADDklEQVR4Ae3BMWjcVgCA4f8Zabk8MDEihRpMxKkUEg/iuGbonCFDobksgpCpg6EkUPDSJTVcXSiG0qlH4AZP5kCLG0MMGQJxl4KLERpUg7GMjMGHY4SDqeLlCqpfm3PV6+mkA5cu+T7e+b8J/gOWYaYMCONIMITgElmGmXJud2eRQR98+BVKGEeCDMElsQwz3d1ZBL3GhZ5HVtBp0WgeEcaR4C1BAcswU0rY3VkEvQY9j8R3UaTtkPguirQdlKDTotE8IowjwTmNHJZhppzbCNYpMq17oNeg51Fk9v5DfqRFo0kaxpHQGMIyzHQjWEcJnj5j2esyivttHSXxXRRpOyS+S5+0HRLfRZG2Q5bGAMsw041gHWV+oU3fx1d+J5deg55HX+K7SNtBkbZD4rvk0Sjp5zcaeb7gL9J2UH55cQovTrl1exJF2g55NHJMV8D9bo7S9Bp/e4mS+C6KtB0S30XaDoM0hphfaPP913NM/9amjOD5JrP3H5In8V2k7aAEnRZZgiEsw0w3gnWmK8CrNv8yVecfTrYInm/Sd3btAcqt25NkBZ0WSqN5RBhHgnMaRabqoNf4U88j8V042GPQ9RsGyv52TOV4hbNrD8gKOi2URvOIMI4Eb2mU0fPok7ZD4rvkuX7DYH87pnK8QtDhQqN5hBLGkSBDY4TDM5jWGcv+dsyh3kB59PgJfWEcCYbQKJD4LtJ26Et8lzzb8R0qrJAVxpFghAlyzC+0uXCyBSdbJL5LlvxoCWk7SNtBzlTJWva6lDHBEGEcCW91jb7kYA/em0POVJEzVeRMFTlThZ5HHm91jTCOBAUmGMdUHabqXCaNAqc3l5j89Ut41YapOlmJ75JVOd7kUG8wDo1xnGxx2TRKSg72GGU7vkOFFcY1wQjzC22U05tLFKkcr3CoN1CWvS5lCUawDDP94ZvPmb37CUWCp8/oe/T4CWEcCUrQKOHwp5cUuXr1Cq9fv2FcGgWWvS7KZ7X3KbLsdRmXoIBlmCnnavc+pYi3uoYSxpGgJEFJlmGmFAjjSPDOmP4A9cAT7/fAWTgAAAAASUVORK5CYII=",
+ "care-tea": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADCklEQVR4Ae3BQWgcVQCA4f+tqxhzkMgcloBJBmZXdKVLLnqRFgwxYEW6BaF66yFg9iiy7CWQ6kVGWFR0PRTsVRAyZWkuG7TRy3iQhDnEQ3Ymb6aHuMqYGJq0hwbHPLoDy5jZbIJahHwfZ848aoIBGJoecQw3lIJTEKQwND2iq725RCp5ByU/NUfMDaVgQIIEQ9MjDrU3l4hVyxWOY9ZrxPJTcyhuKAXHEPQwND1qby6hVMsVTsus11DyU3O4oRT0IegyND1qf/sl6GNUyxV6lUaHiOVzwyS1O/s4W/fpZdZrKPmpOWJuKAUJWZLkHWKl0SHyuWFi7c4+7c4+sXxuGCWfGyafG6bd2cfZuk+vn76aR9mRHaY/vB5xyA2loOsxup55amTh2b09nn/pRabffYfpKxc5d3GGTz/5hp9/ucfjIiJpe+8B23sPmFn4gM8+X+TXuweY9RrTM6+gVN/7iINwF7kR8MLLRd469xx7u7/z212xsH3vj2scypKwG2xBsMXT46MoZr0G+hhJ1XKF2Ns8ZNZrKNYXXxOrLn6PYgKTxQKVN1/Dcq4Ty5LCX1klNsHfmfUasT95yF9Z5TiNZoteWVJMXL2E4t+4ib+ySj9jV16nHzeUorpItFwskJThEcvQx+7Kj/zbMvSwPZ+Yf+MmO7JDP41mi4mrl8gMPYFpNXjyfIlGs4Viez6DyNDlhlJYTsB3t35AGdFzDKLjSQhuQ3CbJMsJcEMpDE2PludnaTRbJGX4j1lOgBtKQVeWf0DnYII0hqZHy/OzNJotLCfADaWgR5YE2/PhFrz6xnlG9Bw7skM/9fc/Jsn2fJTl+VmURrNFGkGCoemRefkCk8UCJ7W2voFiez5JlhPghlKQkOUItuejTBYLjOg5eu3IDklr6xsotucTs5yAXm4oBUcQHMHQ9Mi8fIHYZLFAmrX1DWK256NYToAbSsEAsqSwPZ+TsD2f0xCkMDQ94lC5NM6gLCdAcUMpGJDgGIamRxwql8ZJYzkBihtKwQkJBmRoekQKN5SCM/9XfwEMBiYY0c8DYwAAAABJRU5ErkJggg==",
+ "care-shake": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADl0lEQVR4AcXBX0gbdwDA8e/vjIUWh8u8DSHQ5eTqg2mhdiq+FBUZpQib7agOCoNZ6EsHBTvCRiFYoS9OC4Xhgy972mh9yCbooH9cku3FOTHqTLB6eNlDoKWHRgjWSu2tv9WABJO7SEc/H942wf9MVzWbXYZlCvIIXNBVzeYVwzIFJdBVzV5ZnSDnWE0HhmUK9vDgQFc1+/bdNqSr3diGZQpd1Wx2GZYpKCJ1LYQUFxXspwwHa5uZG9O/ZvrOXtBIptYpyxzuu323jbMXNJKpdcoyh/veO+LtW9vM3GAPXdXsB+c+Ii4qeCwOEQzHMCxTkMeDS1e7IxxtqORoQyVD380iTY7+RM6xmg6bVwzLFOzyD/Xj57VgOMZ+BA50VbO/rfmQrksNLIwvkLP0ZBup5+EwOaszc5zpuo60sjpB6lqIuKggGI5hWKZgHwpvUE3DSe6N3kT6+esB3PDg0sL4AtLSk20KeflsG2ngfAvnBoNIfiAYjlGIoAhd1ex7ozeRot+MsFfPw2H2evlsm5xUIsn8nftIwXAMwzIFBXhwUNNwEinKaz0Ph8lZnZnDH6gjnz9QB5/Dma7rGJYpKKKMAnRVs0+d/5TPTp/AfrHDqUufUP9FB9LLZ9vYL3Z494P3yZdKJMk8fYqU3HmH5/886VvbzNygAME+dFWzo4sTSM+Tc0j+QB35lMOHyFmdmSPf/J37+NobuXhlEMMyBfvw4KAqu4WUSiRxS/k7hVsKLlS2NlPTcJKq7BbFVGW3qMpuIZV3d+KGoABd1ezo4gSS7wj/Sf3wC26Ud3cipWMRLl4ZxLBMQQEKLmxEp8iJJ5YpJp5YRpoODeCGwgF4tWpy4ollJK9WzUEovGUKRfSGRpCyTc1sRKfwf9mJG9OhAXztjQxNruBEoQDDMsVseIx89YFa3JoNj2FYpqAIhRJsRKeQfhv/Ha9WTb54Ypmm/iClUHgDvFo16+ZjDkLBQW9oBCnb1Izk1apx4mtvZGhyBTcUijAsU8yGx3CrPlDLdGgAaTY8hmGZAgceXEjHIqQn/6I+UItUH6jlTfHgkq+9kfKWNnKyQHkTNAFZoLwJ0rEIvupGSuHBBV9LG9LIj39SzNKjFW71X6b1eAeGZQpc8FCCpUfzOOkNjRBdnKD1eIdtWKbAgQcX0rEI0q3+yxSTjkWQ0rEIbglc0FXN5pU/HnyPk9Mff4VkWKbABUEJdFWzcWBYpqAE/wJz3Ehjh3KGAQAAAABJRU5ErkJggg==",
+ "care-bottle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADJUlEQVR4Ae3BMWsbVwDA8f9zhBFZ7KIr8aLzXThkNBThoSFDCVlSOrRDEf0CGkQXt7RTx+QTmKaL0aAPUCMCLQFDFhM6ScFGJPXZrwf37mnwFZ+DDSEYZ7j2hgNV2Kd3oVv7+/GfJyjJs9yUAkESCkoQlOBZbrr76inTBv6EaT999TVBEgoMCQx5lpvuvnrKwJ+Q01HMrIPhHn/8/AtBEgoMLFDC5s6IWUpqckpqyqpQwsFwj4Mh/3Bz2eJguEfm5rJFWYISPMtNW90ORca9PkESCgwJDHmWm7a6HX78pk1m4E/I6Sgmp6Rm3OsTJKHAwA0MeJabbmxv8f3nd8kM/Ak5HcVMW64tUXVu885XD1+/PXvEHDeYw7PcdGN7i3azTmbgT9BRzPn5G87P33CV5doSVec273z18PXbs0cUEBTwLDfd2N6i3azz+9kFh8cnXKdWXWT/SDNNSc241ydIQsE1KsyhoxiadTK16iKZ/SPNLA2sr9lk7ru32NwZYWKBOZTUfPt4wOHxCffdW1xnfc0ms3+k2dwZoaTGRIUSBv4EHcUoqZmlpCbnNGxMLTBH9OIlTsNGRzE6isk4DRsT0YuXzFOhQJCEwtsj/fTxD+QOj0/I2KsrXKdWXURJzdneiCAJBQUEBTzLTVvdDvce3KHdrDPwJzx/NmQep2GTUVIz7vUJklBwjQr/Aqdhk1NSU0YFAzqK2YxilNQ4DZuMkpqckpr3VcHA+prNhx8swd2PODw+IWOvrnCVdrPObvgnT379DROCOTzLTTe2t2g36wz8CTqKMaGkZtzrEyShoMACBTzLTVvdDtOU1FxFSY2SGiU1Smqchk2r28Gz3JQCFQwN/Ak5JTVXcRo2GSU1pioY0FGMvbpCxmnYKKnJfPnFJ+T2jzTvo4IBJTWZ7z77mN3qIutrNqcXl5xeXJJbX7M5vbgko6RGSY2JCiVs7oywV1fIPH82ZNq9B3fI1KqLlCGYw7PctNXtUMRp2ExTUpMZ9/oESSgoIDDgWW7a6naYNe71ybS6HWaNe32CJBTMITDkWW7KjCAJBX/zLDdlRpCEgv8Z+Atsy0zN8kRK2gAAAABJRU5ErkJggg=="
+});
+// A shelf selects one offer. Only its separate action spends time or money.
+// Arrays: minutes, satiety, water, mood. Retain the original transaction IDs.
+const careItems={
+ oats:  {stat:'food',name:'Овсянка',icon:'care-oats',price:0,cost:[60,16,-9,-3]},
+ apple: {stat:'food',name:'Яблоко',icon:'care-apple',price:1,cost:[5,12,3,0],goods:'apple'},
+ eat:   {stat:'food',name:'Горячий обед',icon:'food',price:3,cost:[30,45,-3,3],goods:'meal'},
+ burger:{stat:'food',name:'Бургер',icon:'care-burger',price:4,cost:[15,58,-14,9],goods:'burger'},
+ soup:  {stat:'food',name:'Овощной суп',icon:'care-soup',price:5,cost:[40,54,28,2],goods:'soup'},
+ wash:  {stat:'water',name:'Питьевая вода',icon:'water',price:0,cost:[15,-1,45,0]},
+ lemon: {stat:'water',name:'Лимонад',icon:'care-lemon',price:1,cost:[5,0,25,3],goods:'lemon'},
+ tea:   {stat:'water',name:'Чай',icon:'care-tea',price:2,cost:[20,0,32,18],goods:'tea'},
+ shake: {stat:'water',name:'Молочный коктейль',short:'Коктейль',icon:'care-shake',price:3,cost:[15,22,40,6],goods:'shake'},
+ bottle:{stat:'water',name:'Минералка',icon:'care-bottle',price:3,cost:[5,0,80,0],goods:'bottle'},
+ music: {stat:'mood',name:'Плейлист',verb:'Слушать',icon:'music',price:0,cost:[30,-2,-3,6]},
+ rest:  {stat:'mood',name:'Перерыв',verb:'Отдохнуть',icon:'rest',price:0,cost:[120,-9,-12,30]},
+ movie: {stat:'mood',name:'Фильм',verb:'Смотреть',icon:'cover',price:4,cost:[75,-4,-6,45],goods:'movie'}
+};
+const careGoods=Object.fromEntries(Object.values(careItems).filter(x=>x.goods).map(x=>[x.goods,x]));
+const careShelf=key=>Object.keys(careItems).filter(id=>careItems[id].stat===key);
+const carePicks={food:'eat',water:'wash'};
+function resetCarePicks(){
+ // The emergency route must always present a free way back into the game.
+ carePicks.food=S.needs.food<=25&&S.cash<careItems.eat.price?'oats':'eat';
+ carePicks.water='wash';
+}
 function payForCare(id,now){const item=careGoods[id];if(S.cash<item.price)return false;S.cash-=item.price;S.spending.push({id,price:item.price,at:now});return true}
 // One source of truth for both the choice preview and the applied cost.
 const tasks={
- wash:{cost:[15,-1,45,0]},eat:{cost:[30,45,-3,3],goods:'meal'},
- movie:{cost:[75,-4,-6,45],goods:'movie'},rest:{cost:[120,-9,-12,30]},
+ ...careItems,
  courier:{cost:[240,-20,-28,-18],pay:9,xp:18,level:1,title:'Курьер',icon:'courier'},
  cashier:{cost:[120,-12,-12,-10],pay:5,xp:10,level:1,title:'Кассир',icon:'cashier'},
- edit:{cost:[60,-5,-7,-15],pay:4,xp:8,level:2,title:'Монтаж на заказ',icon:'cpu'},
+ edit:{cost:[60,-5,-7,-15],requiresPC:2,pay:4,xp:8,level:2,title:'Монтаж на заказ',icon:'cpu'},
  moderator:{cost:[180,-15,-17,-24],pay:10,xp:24,level:3,title:'Модератор',icon:'chat'},
  operator:{cost:[240,-24,-26,-20],pay:18,xp:26,level:4,title:'Оператор',icon:'camera'}
 };
@@ -172,11 +224,24 @@ const workRanks=[0,10,40,90];
 const workLevel=(xp=S.workXP)=>workRanks.filter(min=>xp>=min).length;
 const shifts=Object.keys(tasks).filter(key=>tasks[key].pay);
 const unlockAt=level=>shifts.find(key=>tasks[key].level===level);
-const canEdit=()=>power()>=2||owned('pc');
+const canEdit=()=>power()>=tasks.edit.requiresPC||owned('pc');
+// Fixed shifts trade more XP/hour and lighter wear for lower hourly pay.
+// One-off gigs use the same role gate, wallet, clock and save as shifts.
+const contracts={
+ courier:  {title:'Экспресс-доставка',short:'Экспресс',cost:[120,-11,-19,-14],pay:6,xp:7},
+ cashier:  {title:'Час пик',          cost:[60,-6,-9,-9],pay:3,xp:4},
+ edit:     {title:'Нарезка стрима',short:'Нарезка',   cost:[120,-12,-18,-35],pay:10,xp:12},
+ moderator:{title:'Чат турнира',      cost:[120,-12,-14,-21],pay:8,xp:12},
+ operator: {title:'Съёмка клипа',short:'Съёмка',     cost:[120,-14,-17,-14],pay:10,xp:10}
+};
+for(const role of shifts)tasks['order-'+role]={...tasks[role],...contracts[role]};
+let workMode='shift';
+const workKey=role=>workMode==='order'?'order-'+role:role;
+const workLocked=job=>workLevel()<job.level||job.requiresPC&&!canEdit();
 function doDayAction(a,now){
  const job=tasks[a];
  // Guard the transaction as well as the visible button.
- if(job.pay&&(workLevel()<job.level||a==='edit'&&!canEdit()))return;
+ if(job.pay&&workLocked(job))return;
  if(job.goods&&!payForCare(job.goods,now))return;
  if(spendTime(...job.cost)&&job.pay){
   S.cash+=job.pay;
@@ -340,20 +405,27 @@ function action(k,now=Date.now(),observe){
  // Credit overdue waves before counting a new publication or stream.
  settle(now);
  if(observe)observe();
- if(a==='care'&&page==='shop'&&((shopSection==='food'&&['eat','wash'].includes(b))||(shopSection==='fun'&&['rest','movie'].includes(b)))){
-  const stat={eat:'food',wash:'water',rest:'mood',movie:'mood'}[b],before=S.needs[stat];
-  if(before<100)doDayAction(b,now);const gain=S.needs[stat]-before;
-  shopNote=gain>0?{food:'Сытость',water:'Вода',mood:'Настроение'}[stat]+' +'+gain:'';
+ if(page==='shop'&&(a==='market'||a==='care')&&Object.hasOwn(careItems,b)){
+  const {stat}=careItems[b],pantry=shopSection==='food'&&stat!=='mood';
+  if(a==='market'&&pantry){carePicks[stat]=b;shopNote=''}
+  if(a==='care'&&(pantry&&carePicks[stat]===b||shopSection==='fun'&&stat==='mood')&&!careCaption(b)){
+   const before=S.needs[stat];
+   doDayAction(b,now);
+   const gain=S.needs[stat]-before;
+   shopNote=gain>0?careNeedNames[stat]+' +'+gain:'';
+  }
  }
- if(a==='job'&&page==='jobs'&&shifts.includes(b)){
+ if(a==='work-mode'&&page==='jobs'&&['shift','order'].includes(b))workMode=b;
+ if(a==='tab'&&b==='jobs'&&page!=='jobs')workMode='shift';
+ if(a==='job'&&page==='jobs'&&shifts.some(role=>workKey(role)===b)){
   const before=S.cash;doDayAction(b,now);workNote=S.cash>before?tasks[b].title+' · +'+money(S.cash-before):'';
  }
  if(a==='refill'&&['studio','jobs','channel','shop','notices'].includes(page)&&!shopReturn){
-  shopSection='food';shopNote='';selected=null;go('shop');window.scrollTo(0,0);
+  resetCarePicks();shopSection='food';shopNote='';selected=null;go('shop');window.scrollTo(0,0);
  }
  if(a==='library'){shopReturn=page==='editor'||page==='setup'?page:null;shopSection=owned('night-disc')?'pc':'fun';shopNote='';selected=null;go('shop')}
  if(a==='supplies'&&(page==='setup'||page==='editor')){
-  shopReturn='care:'+page;shopSection='food';shopNote='';selected=null;go('shop');
+  resetCarePicks();shopReturn='care:'+page;shopSection='food';shopNote='';selected=null;go('shop');
  }
  if(a==='return-recording'&&(page==='shop'||page==='item')&&shopReturn){const target=shopReturn.replace(/^care:/,'');shopReturn=null;go(target)}
  if(a==='rig'&&['studio','channel','jobs'].includes(page)){shopSection='pc';selected=null;go('shop')}
@@ -402,6 +474,7 @@ function action(k,now=Date.now(),observe){
  if(a==='shop-back'){selected=null;go('shop')}
  if(a==='shop-showcase'&&page==='shop'){shopReturn=null;shopSection='home';shopNote='';window.scrollTo(0,0)}
  if(a==='shop-branch'&&['pc','needs'].includes(b)){
+  if(b==='needs')resetCarePicks();
   shopSection=b==='pc'?(['pc','gear'].includes(shopSection)?shopSection:'pc'):(['food','fun','discs'].includes(shopSection)?shopSection:'food');
   shopNote='';selected=null;go('shop');window.scrollTo(0,0);
  }
@@ -422,8 +495,8 @@ const compactWallet=new Intl.NumberFormat('en-US',{notation:'compact',maximumFra
 const walletLabels=()=>{const wallet=money(S.cash);return {wallet,short:wallet.length>7?'$'+compactWallet.format(S.cash):wallet}};
 const top=()=>{const {wallet,short}=walletLabels();return '<header class="top"><span class="short brand-only">'+ico('brand',32)+'<b class="brand-word">YoutuberSim</b></span><button aria-label="Доход и баланс: '+wallet+'" data-act="income" class="balance" title="Баланс: '+wallet+'">'+ico('cash')+'<span class="wallet-exact" aria-hidden="true">'+wallet+'</span><span class="wallet-compact" aria-hidden="true">'+short+'</span>'+'</button><button class="settings-btn bell-btn" aria-label="Уведомления" data-act="notices">'+ico('bell')+'</button><button class="settings-btn" aria-label="Настройки" data-act="settings">'+ico('settings')+'</button></header>'+(['studio','notices','setup','editor','jobs'].includes(page)?'':needsWarning());};
 function urgentSupply(){
- const first=S.needs.food<S.needs.water?'eat':'wash';
- return actionButton('care:'+first)||actionButton('care:wash')||actionButton('care:eat');
+ const {food,water}=carePicks,first=S.needs.food<S.needs.water?food:water;
+ return actionButton('care:'+first)||actionButton('care:'+water)||actionButton('care:'+food);
 }
 function needsWarning(){
  const n=S.needs, low=n.food<=25||n.water<=25;
@@ -604,39 +677,74 @@ function careerRank(){
   '<i style="--level:'+progress+'%" aria-hidden="true"></i></div>';
 }
 function jobs(){
- const minutes=S.needs.minutes,level=workLevel();
+ const minutes=S.needs.minutes,level=workLevel(),orders=workMode==='order';
  const clockAt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
- function shift(key){
-  const task=tasks[key],{over,mins}=outcome(key), end=minutes+mins;
-  const rate=money(task.pay*60/mins).replace('.',',');
-  const tomorrow=Math.floor(end/1440)>Math.floor(minutes/1440);
-  const title=key==='edit'?'Монтаж<span class="shift-long"> на заказ</span>':task.title;
-  const locked=level<task.level,needPC=key==='edit'&&!canEdit();
-  const head='<span class="leaf">'+ico(task.icon)+'</span>';
-  const badge='<span class="shift-level" aria-label="Нужен уровень '+task.level+'"><i aria-hidden="true"></i>Ур. '+task.level+'</span>';
-  const endText='до '+clockAt(end)+(tomorrow?' завтра':'');
-  if(needPC||locked){
-   const requirement=(locked?badge:'')+(needPC?'<span class="shift-power">'+ico('tower')+'ПК '+power()+'/2</span>':'');
-   const action=needPC?'data-act="rig"':'disabled';
-   return '<button class="row ys-ticket shift-locked" data-shift="'+key+'" '+action+'>'+head+
-    '<span class="shift-name"><strong>'+title+'</strong><small class="shift-rate">'+
-    money(task.pay)+' · '+mins/60+' ч</small></span><span class="shift-requires">'+requirement+'</span>'+
-    (needPC?'<span class="shift-unlock">К ПК</span>':'')+'</button>';
+ const first=orders?'Принять':'На смену';
+ const mode=(id,title,tag)=>'<button data-act="work-mode:'+id+'" aria-pressed="'+(workMode===id)+'">'+title+'<small>'+tag+'</small></button>';
+ const needKeys=['food','water','mood'],labels=['Сытость','Вода','Настроение'];
+ function shift(role){
+  const key=workKey(role),job=tasks[key],{over,mins,stats}=outcome(key),end=minutes+mins;
+  const name=orders?(job.short||job.title):role==='edit'?'Монтаж':tasks[role].title;
+  const icon='<span class="work-art">'+ico(job.icon)+'</span>';
+  const duration=mins/60+' ч',time='<span class="work-time">'+clockSprite(end)+duration+'</span>';
+  if(workLocked(job)){
+   const pc=job.requiresPC&&!canEdit();
+   const gate=level<job.level?'<span class="work-level"><i aria-hidden="true"></i>Ур. '+job.level+'</span>':'';
+   const powerLabel=pc?'<span class="work-power">ПК '+power()+'/'+job.requiresPC+'</span>':'';
+   const condition=(gate?'Уровень '+job.level+'. ':'')+(pc?'Мощность ПК '+power()+' из '+job.requiresPC+'. Перейти к комплектующим.':'');
+   return '<button class="ys-ticket work-entry work-locked" data-shift="'+role+'" '+(pc?'data-act="rig"':'disabled')+
+    ' aria-label="'+name+'. '+duration+', '+money(job.pay)+'. '+condition+'">'+
+    '<span class="work-intro">'+icon+'<span><strong>'+name+'</strong><span class="work-caption">'+time+'+'+money(job.pay)+'</span></span></span>'+
+    '<span class="work-gate">'+(pc?'<span>'+gate+powerLabel+'</span><b>К ПК</b>':gate)+'</span></button>';
   }
-  const description=task.title+', '+rate+' за час, '+endText+(over?'. Еда и вода на нуле. Конец игры!':'. Зарплата '+money(task.pay)+', опыт +'+task.xp);
-  return '<button class="row ys-ticket shift-ready" data-shift="'+key+'" data-act="job:'+key+'" title="'+description+'">'+head+
-   '<span class="shift-name"><strong>'+title+'</strong>'+
-   (!over?'<small class="shift-rate">'+rate+'/ч<span'+(tomorrow?' class="next-day"':'')+'> · '+endText+'</span></small>':'')+'</span>'+
-   (over?'<span class="ys-danger">Риск</span>':'<span class="shift-reward"><span class="shift-xp">+'+task.xp+' XP</span>'+
-    '<span class="ys-pay">'+ico('cash')+'+'+money(task.pay)+'</span></span>')+budget(key)+'</button>';
+  const timeEnd='до '+clockAt(end)+(Math.floor(end/1440)>Math.floor(minutes/1440)?' завтра':'');
+  const rate=money(job.pay*60/mins).replace('.',',')+'/ч';
+  const before=currentStats();
+  const costs=stats.map((v,i)=>{
+   const count=before[i]-v;
+   const delta=count?'<span class="shoot-cost is-debit"><span class="shoot-n">'+count+'</span></span>':'—';
+   const label=labels[i]+': минус '+count+', останется '+v+'%';
+   return '<span class="work-cost" role="img" aria-label="'+label+'" title="'+label+'">'+
+    needIcon(needKeys[i],v)+delta+'<b>'+v+'%</b></span>';
+  }).join('');
+  // Highlight the next resource to run out, not an already-empty gauge.
+  const atRisk=[0,1].filter(i=>stats[i]<before[i]&&stats[i]<=25);
+  const warning=atRisk.length?atRisk.sort((a,b)=>stats[a]-stats[b])[0]:stats[2]<50&&before[2]>=50?2:-1;
+  const low=warning<0?'':labels[warning]+' после: '+stats[warning]+'%';
+  const risk=over?'Еда и вода на нуле. Конец игры!':low;
+  const preview=over?'<b class="work-low">Без оплаты</b>':'<b class="work-xp">+'+job.xp+' XP</b>';
+  const alert=low&&!over?'<span class="work-low" title="'+low+'" aria-label="'+low+'">'+needIcon(needKeys[warning],stats[warning])+stats[warning]+'%</span>':'';
+  const desc=job.title+', '+duration+', '+timeEnd+'. '+(over?risk:'Оплата '+money(job.pay)+', +'+job.xp+' XP. '+low);
+  const title=orders?(role==='edit'?'Монтаж':tasks[role].title):'Смена';
+  return '<div class="ys-ticket work-entry" data-shift="'+role+'">'+
+   '<details name="work-terms" class="work-terms">'+
+    '<summary aria-label="Условия: '+desc+'">'+icon+'<span class="work-label">'+
+     '<strong>'+name+'<i aria-hidden="true"></i></strong><span class="work-caption">'+time+preview+alert+'</span></span></summary>'+
+    '<div class="work-facts"><span class="work-when"><span>'+title+' '+timeEnd+'</span>'+
+     '<b>'+(over?'Без XP':rate)+'</b></span><span class="work-costs">'+costs+'</span></div>'+
+   '</details>'+
+   '<button class="work-go'+(over?' is-danger':'')+'" data-act="job:'+key+'" aria-label="'+first+'. '+desc+'">'+
+    (over?'<span>Конец игры</span>':'<span class="work-pay">'+ico('cash')+'+'+money(job.pay)+'</span><small>'+first+'</small>')+
+   '</button></div>';
  }
- return top()+'<main class="body work-screen career">'+
+ return top()+'<main class="body work-screen career work-board">'+
   '<div class="career-header"><h1>Работа</h1>'+careerRank()+'</div>'+
   '<p class="work-feedback" role="status">'+workNote+'</p>'+
-  '<section class="outlook"><div class="outlook-line"><strong>'+clockAt(minutes)+'</strong>'+
-  currentGauges()+'</div></section>'+
-  '<h2 class="sr-only">Выбери смену</h2><div class="list work-list">'+needsWarning()+shifts.map(shift).join('')+'</div></main>'+nav();
+  '<section class="outlook"><div class="outlook-line"><strong>'+clockAt(minutes)+'</strong>'+currentGauges()+'</div></section>'+
+  '<div class="switch work-modes" role="group" aria-label="Вид работы">'+mode('shift','Смены','Больше XP/ч')+mode('order','Заказы','Больше $/ч')+'</div>'+
+  '<section class="work-offers" aria-label="'+(orders?'Разовые заказы':'Рабочие смены')+'">'+
+   needsWarning()+shifts.map(shift).join('')+'</section></main>'+nav();
 }
+// Keep the opened terms, including the last row, above the fixed game dock.
+// Manual closing also enforces a single open card on older WebKit.
+document.addEventListener('toggle',event=>{
+ const panel=event.target;
+ if(!panel.matches?.('.work-terms[open]'))return;
+ for(const other of root.querySelectorAll('.work-terms[open]'))if(other!==panel)other.open=false;
+ const row=panel.closest('.work-entry'),rect=row.getBoundingClientRect();
+ const edge=(root.querySelector('.deck')?.getBoundingClientRect().top??innerHeight)-8;
+ if(rect.bottom>edge||rect.top<4)row.scrollIntoView({block:'nearest',behavior:'instant'});
+},true);
 function notices(){
  const warning=needsWarning(),draft=S.draft;
  return headline('Уведомления','','notices-back')+warning+
@@ -795,13 +903,14 @@ function awardStrip(){
   B('Новее','award-page:-1','','',prizePage===0)+'<small>'+(prizePage+1)+' / '+count+'</small>'+
   B('Старее','award-page:1','','',prizePage===count-1)+'</div>':'';
  return '<details class="award-collection"><summary>'+awardIcon(Math.max(0,earned-1))+
-  '<strong>Награды'+(earned?' · '+num(earned):'')+'</strong><span>'+note+'</span></summary>'+
+  '<strong>Награды'+(earned?'<small> · '+num(earned)+'</small>':'')+'</strong><span>'+note+'</span></summary>'+
   (cards.length?'<ul class="award-grid">'+cards.join('')+'</ul>'+pager:'<small class="award-empty">Первая кнопка за 100 подписчиков.</small>')+
   '</details>';
 }
-function stopAwardReveal(){
+function stopAwardReveal(resumeGrowth=true){
  cancelAnimationFrame(prizeAnimation);clearTimeout(awardTimer);
  awardFx?.remove();awardFx=null;
+ if(resumeGrowth&&growth&&!growth.layer)displayGrowth();
 }
 function revealAward(i,bonus,count){
  if(root.hidden){
@@ -809,7 +918,7 @@ function revealAward(i,bonus,count){
   return;
  }
  if(document.hidden)return;
- stopAwardReveal();
+ stopAwardReveal(false);
  const quiet=ui.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const fx=awardFx=document.createElement('div');
  fx.className='award-fx'+(quiet?' award-still':'');
@@ -872,19 +981,83 @@ function radiatePrize(canvas,i){
  }
  paint(start);
 }
+// The editor never writes into S until Save. Use the actual profile header as
+// the preview, not a second facsimile that might crop the art differently.
+function channelForm(profile){
+ const choices=(key,caption,list)=>'<fieldset class="profile-'+key+'"><legend>'+caption+'</legend><div>'+
+  list.map(([id,label])=>'<label title="'+label+'"><input type="radio" name="'+key+'" value="'+id+'" aria-label="'+label+'"'+
+   (profile[key]===id?' checked':'')+'><span aria-hidden="true"'+(key==='banner'?' data-scenery="'+id+'"':'')+'>'+
+   (key==='avatar'?ico(id):'')+'</span></label>').join('')+'</div></fieldset>';
+ return '<form class="channel-designer" aria-label="Оформление канала">'+
+  '<div class="profile-fields"><label class="profile-name"><span>Название канала</span><small aria-hidden="true"></small>'+
+  '<input type="text" name="title" maxlength="64" required autocomplete="off" spellcheck="false" dir="auto" enterkeyhint="done" aria-describedby="profile-note"></label>'+
+  '<p id="profile-note" role="status"></p>'+choices('avatar','Аватар',channelAvatars)+choices('banner','Баннер',channelBanners)+'</div>'+
+  '<div class="profile-buttons"><button type="button" data-act="profile:cancel">Отмена</button>'+
+  '<button type="submit">Сохранить</button></div></form>';
+}
+function openChannelProfile(){
+ const screen=root.querySelector('.ref-channel');
+ if(!screen||screen.hasAttribute('data-customizing'))return;
+ const profile=channelProfile(S.channelProfile);
+ screen.setAttribute('data-customizing','');
+ screen.insertAdjacentHTML('beforeend',channelForm(profile));
+ const form=screen.querySelector('.channel-designer'),field=form.elements.namedItem('title');
+ const note=form.querySelector('#profile-note'),saveButton=form.querySelector('[type=submit]');
+ const draft=()=>channelProfile({name:field.value,avatar:form.elements.avatar.value,banner:form.elements.banner.value});
+ function update(){
+  const next=draft(),length=Array.from(field.value.normalize('NFC').trim().replace(/\s+/gu,' ')).length;
+  const valid=!!channelName(field.value);
+  screen.dataset.theme=next.banner;
+  screen.querySelector('.creator-banner').dataset.scenery=next.banner;
+  screen.querySelector('.channel-head h1').textContent=next.name;
+  const portrait=screen.querySelector('.creator-avatar');
+  if(portrait.firstElementChild?.dataset.sprite!==next.avatar)portrait.innerHTML=ico(next.avatar);
+  form.querySelector('.profile-name small').textContent=length+'/'+channelNameLimit;
+  note.textContent=valid?'':length>channelNameLimit?'Не больше '+channelNameLimit+' символов.':
+   !length?'Введи название канала.':'Проверь символы в названии.';
+  field.setAttribute('aria-invalid',String(!valid));saveButton.disabled=!valid;moveGrowth();
+ }
+ field.value=profile.name;update();
+ form.addEventListener('input',update);
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!channelName(field.value)){update();field.focus();return}
+  if(syncWindow()){render();return}
+  const original=S.channelProfile,next=draft();
+  S.channelProfile=next;storageNotice='';save();
+  if(S.channelProfile!==next){render();return}
+  // A full/blocked store must not turn a failed save into a false success.
+  if(persisted!==JSON.stringify(S)){
+   if(original)S.channelProfile=original;else delete S.channelProfile;
+   note.textContent=storageNotice||'Не удалось сохранить. Попробуй ещё раз.';moveGrowth();
+   return;
+  }
+  uiSound();closeChannelProfile();
+ });
+ window.scrollTo(0,0);
+ field.focus({preventScroll:true});field.select();
+}
+function closeChannelProfile(){
+ root.querySelector('.channel-designer')?.remove();
+ renderStats();window.scrollTo(0,0);moveGrowth();
+ actionButton('profile:edit')?.focus({preventScroll:true});
+}
 function channel(){
+ const profile=channelProfile(S.channelProfile);
+ const name=profile.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const stats=[[num(S.subs),'Подписчики','followers'],[num(allViews()),'Просмотры','views'],[money(S.earned),'Доход','revenue']];
  const tabs=[['published','Видео',S.feed.length],['streams','Эфиры',S.streams.length,!S.draft&&S.streams.some(r=>!r.clipped)],['drafts','Черновики',0,!!S.draft]];
- return top()+'<main class="body ref-channel">'+
-  '<header class="creator-profile"><div class="creator-banner" aria-hidden="true"></div>'+
-  '<div class="channel-head"><span class="creator-avatar">'+ico('headset')+'</span><h1>Мой канал</h1>'+
+ return top()+'<main class="body ref-channel" data-theme="'+profile.banner+'">'+
+  '<header class="creator-profile"><div class="creator-banner" data-scenery="'+profile.banner+'">'+
+  '<button type="button" class="profile-open" data-act="profile:edit" aria-label="Изменить оформление канала"><span>'+ico('draft')+'Изменить</span></button></div>'+
+  '<div class="channel-head"><span class="creator-avatar">'+ico(profile.avatar)+'</span><h1 dir="auto">'+name+'</h1>'+
   B(S.draft?'Продолжить':'Снять','new','channel-create white',S.draft?'draft':'publish')+'</div>'+
   '<div class="channel-meters"><div class="metricgrid'+(stats.some(([v])=>v.length>5)?' stack-numbers':'')+'">'+
-  stats.map(([value,label,icon])=>'<div title="'+label+': '+value+'">'+ico(icon)+'<span>'+label+'</span><strong aria-label="'+value+'">'+channelFigure(value,icon)+'</strong></div>').join('')+'</div></div>'+awardStrip()+'</header>'+
+  stats.map(([value,label,icon])=>'<div title="'+label+': '+value+'">'+ico(icon)+'<span>'+label+'</span><strong aria-label="'+value+'">'+channelFigure(value,icon)+'</strong></div>').join('')+'</div></div></header>'+
   '<section class="video-shelf" aria-label="Библиотека"><div class="switch shelf-tabs">'+
   tabs.map(([key,label,count,ready])=>'<button data-act="shelf:'+key+'" aria-pressed="'+(shelf===key)+'">'+label+(count?' '+num(count):'')+
    (ready?'<i role="img" aria-label="'+(key==='streams'?'Доступен клип':'Есть черновик')+'"></i>':'')+'</button>').join('')+'</div>'+channelShelf()+'</section>'+
-  '<div class="creator-tools">'+seasonCard()+'<details class="channel-more"><summary>'+ico('receipt')+'Статистика</summary>'+graph()+
+  '<div class="creator-tools">'+awardStrip()+seasonCard()+'<details class="channel-more"><summary>'+ico('receipt')+'Статистика</summary>'+graph()+
   '<button data-act="income" class="mon"><strong>Монетизация</strong><span>'+(S.partnerAt!==null?'Подключена':'30 подп. и 3 выпуска')+'</span></button></details></div></main>'+nav();
 }
 function waveText(at,now=Date.now()){
@@ -1117,11 +1290,44 @@ function income(){
  '</section>';
 }
 const careNeedNames={food:'Сытость',water:'Вода',mood:'Настроение'};
-const careOffer=act=>({stat:{eat:'food',wash:'water',rest:'mood',movie:'mood'}[act],price:careGoods[tasks[act].goods]?.price||0});
 function careCaption(act){
- const {stat,price}=careOffer(act);
- if(S.needs[stat]===100)return {food:'Сытость полная',water:'Не хочется пить',mood:'Настроение на максимуме'}[stat];
+ const {stat,price}=careItems[act];
+ if(S.needs[stat]===100)return {food:'Сытость полная',water:'Не хочется пить',mood:'Отличное настроение'}[stat];
+ if(stat==='mood'&&outcome(act).over)return 'Сначала поешь или выпей';
  return price>S.cash?'Не хватает '+money(price-S.cash):'';
+}
+function careRail(stat){
+ const name=stat==='food'?'Еда':'Напитки',pick=carePicks[stat];
+ return '<div class="switch market-strip" role="group" aria-label="'+name+'">'+careShelf(stat).map(id=>{
+  const item=careItems[id],change=item.cost[stat==='food'?1:2];
+  const info=item.name+', '+(item.price?money(item.price):'бесплатно')+'. '+careNeedNames[stat]+': до +'+change;
+  return '<button type="button" class="market-sample" data-act="market:'+id+'" aria-controls="preview-'+stat+'" aria-pressed="'+(pick===id)+'" aria-label="Выбрать: '+info+'" title="'+info+'">'+
+   ico(item.icon)+'<span>'+money(item.price)+'</span></button>';
+ }).join('')+'</div>';
+}
+function careCard(action){
+ const {mins,stats}=outcome(action),current=currentStats(),keys=['food','water','mood'];
+ const {price,name,icon,stat,verb}=careItems[action],caption=careCaption(action);
+ const rail=stat!=='mood',full=S.needs[stat]===100;
+ const label=verb||(stat==='food'?'Съесть':'Выпить');
+ const gains=keys.map((key,i)=>{
+  const delta=stats[i]-current[i];
+  if(!delta)return '';
+  const signed=(delta>0?'+':'−')+Math.abs(delta),title=careNeedNames[key]+': '+signed+', станет '+stats[i]+'%';
+  return '<span data-care-effect="'+key+'" class="'+(delta>0?'care-gain':'care-spend')+'">'+glance(needIcon(key,stats[i]),signed,title,stats[i]<=25&&i<2?'ys-low':'')+'</span>';
+ }).join('');
+ const clock=mins%60?mins+' мин':mins/60+' ч',cost=glance('clock',clock,'Длительность: '+mins+' мин','ys-clock');
+ return '<article class="ys-ticket market-card '+(rail?'market-tray':'market-fun')+'" data-care-card="'+action+'" data-market-stat="'+stat+'">'+
+  (rail?careRail(stat):'<span class="leaf">'+ico(icon)+'</span>')+
+  '<div class="market-title" id="preview-'+(rail?stat:action)+'" aria-live="polite"><strong>'+(careItems[action].short||name)+'</strong>'+
+   '<span data-care-summary id="state-'+action+'" '+(caption?'':'hidden')+'>'+caption+'</span></div>'+
+  B(label+(price?' · '+money(price):''),'care:'+action,'','',!!caption).replace('<button ','<button aria-describedby="state-'+action+' cost-'+action+'" ')+
+  '<div class="care-values" id="cost-'+action+'">'+(full?'':cost+gains)+'</div></article>';
+}
+function careStore(leisure){
+ const gauges='<p class="shop-needs ys-gauges">'+currentGauges()+'</p>';
+ const picks=leisure?careShelf('mood'):[carePicks.food,carePicks.water];
+ return gauges+'<div class="market-grid '+(leisure?'market-leisure':'market-pantry')+'">'+picks.map(careCard).join('')+'</div>';
 }
 // One card per physical slot. The next tier takes the same position after a
 // purchase; the stable slot key also restores keyboard focus after Back.
@@ -1182,24 +1388,6 @@ function partDetail(x){
 }
 function shop(){
  const spending=S.spending.slice().reverse(), total=spending.reduce((n,x)=>n+x.price,0);
- const careRow=(action,name,icon,label)=> {
-  const {mins,stats,over}=outcome(action),current=currentStats(),keys=['food','water','mood'];
-  const {price}=careOffer(action);
-  const caption=careCaption(action);
-  const gains=stats.map((after,i)=>{
-   const delta=after-current[i],key=keys[i];
-   if(!delta)return '';
-   const signed=(delta>0?'+':'−')+Math.abs(delta),title=careNeedNames[key]+': '+signed+', станет '+after+'%';
-   return '<span data-care-effect="'+key+'" class="'+(delta>0?'care-gain':'care-spend')+'">'+glance(needIcon(key,after),signed,title,after<=25&&i<2?'ys-low':'')+'</span>';
-  }).join('');
-  return '<article class="row care-row ys-ticket care-product" data-care-card="'+action+'"><span class="leaf">'+ico(icon)+'</span>'+
-   '<div class="care-title"><strong>'+name+'</strong><span data-care-summary id="state-'+action+'" '+(caption?'':'hidden')+'>'+caption+'</span></div>'+
-   B(label+(price?' · '+money(price):''),'care:'+action,'','',!!caption).replace('<button ','<button aria-describedby="state-'+action+' cost-'+action+'" ')+
-   '<div class="care-values" id="cost-'+action+'">'+glance('clock',mins%60?mins+' мин':mins/60+' ч','Длительность: '+mins+' мин','ys-clock')+gains+
-   (over?'<span class="care-danger">Еда и вода на нуле</span>':'')+'</div></article>';
- };
- const food='<p class="shop-needs ys-gauges">'+currentGauges()+'</p><div class="list care-list">'+careRow('eat',careGoods.meal.name,'food','Купить')+careRow('wash','Питьевая вода','water','Выпить')+'</div>';
- const fun='<p class="shop-needs ys-gauges">'+currentGauges()+'</p><div class="list care-list">'+careRow('rest','Перерыв','rest','Отдохнуть')+careRow('movie','Фильм','cover','Смотреть')+'</div>';
  const rating=power();
  const discs='<div class="list">'+gear.filter(g=>g.shop==='discs').map(g=>{
   const shortfall=g.price-S.cash,installed=owned(g.id);
@@ -1207,7 +1395,7 @@ function shop(){
   return row(g.name,glance('tower','ПК '+Math.min(5,rating)+'/5','Для запуска нужно 5 мощности ПК')+' · Новая тема'+gap,
    'item:'+g.id,g.icon,null,installed?'<span class="installed">В библиотеке</span>':money(g.price));
  }).join('')+'</div>';
- const list=shopSection==='home'?'':shopSection==='food'?food:shopSection==='fun'?fun+'<h2 class="shop-kicker">Игровые диски</h2>'+discs:shopSection==='spent'
+ const list=shopSection==='home'?'':shopSection==='food'?careStore(false):shopSection==='fun'?careStore(true)+'<h2 class="shop-kicker">Игровые диски</h2>'+discs:shopSection==='spent'
  ? '<div class="shop-total"><span>'+ico('receipt',16)+'Всего потрачено</span><strong>'+money(total)+'</strong></div>'+
  (spending.length?'<div class="list">'+spending.map(x=>{const g=gear.find(i=>i.id===x.id)||careGoods[x.id];const date=x.at===null?'Ранняя покупка':new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(x.at);
  return '<div class="row spend-row"><span class="leaf">'+ico(g?.icon||'shop',18)+'</span><span class="stretch"><strong>'+(g?.name||'Техника')+'</strong><small>'+date+'</small></span><span class="shop-price">−'+money(x.price)+'</span></div>';}).join('')+'</div>':'<div class="empty"><h2>Покупок пока нет</h2>'+B('К технике','shop-section:pc','ghost')+'</div>')
@@ -1217,7 +1405,7 @@ function shop(){
  const hardware=ico('gpu')+ico('tower');
  const supplies=needIcon('water',100)+ico('food')+needIcon('mood',100);
  const heading=shopSection==='home'?'<h1>Магазин</h1>':'<button class="shop-history" data-act="shop-showcase" aria-label="Назад к витринам">'+ico('back')+'Витрины</button><h1>'+({'pc':'ПК','needs':'Потребности'}[current]||'Траты')+'</h1>';
- const category='<div class="shop-header">'+heading+(shopSection==='spent'?'':'<button class="shop-history" data-act="shop-section:spent">'+ico('receipt')+'Траты</button>')+'</div>'+
+ const category='<div class="shop-header">'+heading+(shopSection==='spent'?'':'<button class="shop-history" data-act="shop-section:spent" aria-label="Траты">'+ico('receipt')+'Траты</button>')+'</div>'+
  (shopSection==='home'?'<div class="shop-exhibits" role="group" aria-label="Разделы магазина">'+choice('pc','ПК','Комплектующие и сетап',hardware)+choice('needs','Потребности','Еда, вода и досуг',supplies)+'</div>':'');
  const sub=(tabs,label)=>'<div class="switch shop-subtabs shop-followup" role="group" aria-label="'+label+'">'+tabs.map(([key,caption])=>'<button data-act="shop-section:'+key+'" aria-pressed="'+(key===(shopSection==='discs'?'fun':shopSection))+'">'+caption+'</button>').join('')+'</div>';
  const tabs=current==='pc'?sub([['pc','Комплектующие'],['gear','Сетап']],'Прокачка ПК'):current==='needs'?sub([['food','Еда и вода'],['fun','Досуг']],'Потребности'):'';
@@ -1292,6 +1480,7 @@ function focusAfter(k,last,prior,nav){
  else if(nav)target=actionButton(k);
  else if(['go-format','record','go-cover','edit-back'].includes(k)||k.startsWith('take:'))target=root.querySelector('.edit-bay [aria-pressed="true"]');
  else if(k==='refill')target=urgentSupply()||actionButton('shop-showcase');
+ else if(k.startsWith('care:')&&page==='shop')target=actionButton(k)||actionButton('market:'+k.split(':')[1])||actionButton('shop-section:'+shopSection);
  else if(k==='shop-back')target=actionButton('item:'+(gear.find(g=>g.id===prior)?.base||prior));
  else if(k==='shop-showcase')target=actionButton('shop-branch:'+openedShelf);
  else if(k==='tab:channel'&&last==='detail')target=actionButton('detail:'+prior);
@@ -1323,10 +1512,10 @@ function receiptData(k,old){
   const xp=S.workXP-old.workXP,level=workLevel(),promoted=level>workLevel(old.workXP);
   cash();
   const promotion=promoted?'. Новый уровень: '+level+'. '+(level===2&&!canEdit()?'Для монтажа нужна мощность ПК 2.':'Открыто: '+tasks[unlockAt(level)].title):'';
-  token(promoted?ico('unlocked'):ico(tasks[b].icon),'+'+xp+' XP','Опыт за смену: плюс '+xp+promotion);
+  token(promoted?ico('unlocked'):ico(tasks[b].icon),'+'+xp+' XP',(b.startsWith('order-')?'Опыт за заказ: плюс ':'Опыт за смену: плюс ')+xp+promotion);
   token(ico('clock'),elapsed/60+' ч',tasks[b].title+': '+elapsed/60+' ч','time');
  }else if(a==='care'&&elapsed>0){
-  const key={wash:'water',eat:'food',rest:'mood',movie:'mood'}[b];
+  const key=careItems[b].stat;
   const gain=S.needs[key]-old[key];
   if(gain>0)token(needIcon(key,S.needs[key]),'+'+gain,
    {water:'Вода',food:'Сытость',mood:'Настроение'}[key]+': плюс '+gain);
@@ -1428,6 +1617,7 @@ function acknowledgeWave(before){
   const delta=value-before[i],cell=cells[i],number=cell?.querySelector('strong');
   if(!number||delta<=0)return;
   markImpact(number,i===2?'coin':(page==='channel'?i===0:i===1)?'gain':'views');
+  if(i<2&&growth?.box?.style.visibility==='visible')return;
   // Large totals and large-font mode take priority over a transient label.
   const tag=document.createElement('span');
   tag.className='ys-wave-delta';tag.setAttribute('aria-hidden','true');
@@ -1441,12 +1631,121 @@ function acknowledgeWave(before){
  });
 }
 
+// Compare the channel around a single committed transaction, before
+// settling any overdue waves. Never report a forecast or replay old totals.
+const growthSnapshot=()=>({state:S,subs:S.subs,views:allViews(),prizes:S.creatorAwards||0});
+let growth=null,growthVoice,growthFrame=0;
+function clearGrowth(){
+ if(!growth)return;
+ cancelAnimationFrame(growthFrame);growthFrame=0;
+ clearTimeout(growth.speech);clearTimeout(growth.exit);clearTimeout(growth.remove);
+ growth.layer?.remove();growth.brand?.classList.remove('growth-slot');
+ if(growthVoice)growthVoice.textContent='';
+ growth=null;
+}
+function locateGrowth(){
+ growthFrame=0;
+ if(!growth?.layer)return;
+ const {layer,box}=growth;
+ growth.brand?.classList.remove('growth-slot');growth.brand=null;
+ const safe=layer.getBoundingClientRect(),screen=window.visualViewport;
+ const frame=root.querySelector('.frame').getBoundingClientRect(),dock=root.querySelector('.deck')?.getBoundingClientRect();
+ const left=Math.ceil(Math.max(safe.left,screen?.offsetLeft||0))+8,top=Math.ceil(Math.max(safe.top,screen?.offsetTop||0))+6;
+ const right=Math.floor(Math.min(safe.right,screen?screen.offsetLeft+screen.width:innerWidth))-8;
+ const end=Math.floor(Math.min(safe.bottom,screen?screen.offsetTop+screen.height:innerHeight,dock?.top??Infinity))-9;
+ const edge=Math.min(right,Math.floor(frame.right)-(frame.width>520?16:10));
+ const rects=[...root.querySelectorAll('button,summary,input,select,textarea,a,label,.action-receipt,.top,h1,h2,.notice,.metricgrid,.ys-gauge,.studio-clock,.ys-ticket,.care-row,.outlook-line,main p,.creator-avatar,.creator-banner,.creator-tools,.profile-fields,.episode-cover .subject,.episode-cover strong,.serial,.dur,.career-header,.channel-head')].map(e=>e.getBoundingClientRect())
+  .filter(r=>r.width&&r.height&&r.bottom>top&&r.top<end);
+ const place=(x,y)=>{
+  box.style.left=Math.round(x-safe.left)+'px';box.style.top=Math.round(y-safe.top)+'px';
+  box.style.visibility='visible';
+ };
+ const room=(x,y,w,h)=>x>=left&&y>=top&&x+w<=right&&y+h<=end&&
+  !rects.some(r=>r.left<x+w+3&&r.right>x-3&&r.bottom>y-3&&r.top<y+h+3);
+ // Prefer the game's lower-right corner, then the desktop gutter. Use
+ // a one-line version on crowded phones rather than covering a tap target.
+ for(const mode of ['full','slim']){
+  box.dataset.fit=mode;
+  const w=box.offsetWidth,h=box.offsetHeight;
+  for(const x of [edge-w,right-w])if(room(x,end-h,w,h))return place(x,end-h);
+ }
+ // A gap beside an odd last post is often safer than a full line.
+ for(const mode of ['slim','stack']){
+  box.dataset.fit=mode;
+  const w=box.offsetWidth,h=box.offsetHeight;
+  for(const x of [edge-w,right-w,left+8,left]){
+   let y=end-h;
+   for(const r of rects.filter(r=>r.left<x+w+3&&r.right>x-3).sort((a,b)=>b.bottom-a.bottom)){
+    if(r.bottom>y-3&&r.top<y+h+3)y=Math.floor(r.top-h-4);
+   }
+   if(room(x,y,w,h))return place(x,y);
+  }
+ }
+ const brand=root.querySelector('.brand-only:not(.receipt-slot)'),r=brand?.getBoundingClientRect();
+ if(r&&r.top>=top&&r.bottom<=end&&r.left>=left&&r.right<=right){
+  box.dataset.fit='logo';
+  if(box.offsetWidth<=r.width&&box.offsetHeight<=r.height){
+   growth.brand=brand;brand.classList.add('growth-slot');
+   return place(r.left+(r.width-box.offsetWidth)/2,r.top+(r.height-box.offsetHeight)/2);
+  }
+ }
+ // The live region still announces the gain when the keyboard or a narrow
+ // scrolled list leaves no safe space. Re-evaluate on scroll and resize.
+ box.style.visibility='hidden';
+}
+function moveGrowth(){
+ if(growth?.layer&&!growthFrame)growthFrame=requestAnimationFrame(locateGrowth);
+}
+function displayGrowth(){
+ const g=growth;
+ if(!g||awardFx||document.hidden)return;
+ if(!g.layer){
+  if(!growthVoice){
+   growthVoice=document.createElement('span');growthVoice.className='sr-only ys-growth-speech';
+   growthVoice.setAttribute('role','status');growthVoice.setAttribute('aria-atomic','true');
+   document.body.append(growthVoice);
+  }
+  g.layer=document.createElement('div');g.layer.className='ys-growth-layer';
+  g.layer.setAttribute('aria-hidden','true');
+  g.box=document.createElement('div');g.box.className='ys-growth';
+  g.layer.append(g.box);document.body.append(g.layer);
+ }
+ const chip=(name,label,n)=>n?'<span class="growth-'+name+'">'+ico(name)+'<small>'+label+'</small><b>+'+num(n)+'</b></span>':'';
+ g.box.innerHTML='<div class="growth-line">'+chip('followers','Подписчики',g.subs)+chip('views','Просмотры',g.views)+'</div>';
+ locateGrowth();
+ // Batch live announcements too, without re-reading previously spoken gains.
+ clearTimeout(g.speech);g.speech=setTimeout(()=>{
+  const words=[];
+  if(g.subs>g.readSubs)words.push('Подписчики: плюс '+num(g.subs-g.readSubs));
+  if(g.views>g.readViews)words.push('Просмотры: плюс '+num(g.views-g.readViews));
+  growthVoice.textContent=words.join('. ');g.readSubs=g.subs;g.readViews=g.views;
+ },150);
+ clearTimeout(g.exit);g.exit=setTimeout(()=>{
+  g.box.classList.add('growth-out');
+  g.remove=setTimeout(clearGrowth,180);
+ },2600);
+}
+function showGrowth(before){
+ if(S!==before.state||S.needs.over||document.hidden)return clearGrowth();
+ const subs=Math.max(S.subs-before.subs,0),views=Math.max(allViews()-before.views,0);
+ if(!subs&&!views)return;
+ if(root.hidden){root.addEventListener('studio-ready',()=>showGrowth(before),{once:true});return}
+ // save() schedules the award in a microtask. Queue the crossing wave
+ // until the last award finishes, rather than losing it or drawing twice.
+ const hold=awardFx||(S.creatorAwards||0)!==before.prizes;
+ if(growth?.remove||hold&&growth?.layer)clearGrowth();
+ const g=growth??={subs:0,views:0,readSubs:0,readViews:0};
+ g.subs+=subs;g.views+=views;
+ if(!hold)displayGrowth();
+}
+
 let receiptTimer,receiptNode,receiptVoice;
 function clearReceipt(){
  clearTimeout(receiptTimer);
  if(receiptNode){receiptNode.parentElement?.classList.remove('receipt-slot');receiptNode.remove();receiptNode=null}
  root.querySelector('.receipt-changed')?.classList.remove('receipt-changed');
  if(receiptVoice)receiptVoice.textContent='';
+ moveGrowth();
 }
 function showReceipt(items){
  if(!items.length||!document.body)return;
@@ -1529,6 +1828,11 @@ root.addEventListener('click',e=>{
  const k=b.dataset.act,last=page,prior=selected,nav=b.closest('nav');
  clearReceipt();storageNotice='';
  if(syncWindow()&&!k.startsWith('tab:')){render();if(!e.detail)focusAfter('',last,prior,false);return}
+ if(page==='channel'&&(k==='profile:edit'||k==='profile:cancel')){
+  uiSound();
+  if(k==='profile:edit')openChannelProfile();else closeChannelProfile();
+  return;
+ }
  if(k.startsWith('award-page:')&&page==='channel'){
   prizePage+=Number(k.slice(11));
   renderStats();
@@ -1538,7 +1842,8 @@ root.addEventListener('click',e=>{
  if(k.startsWith('shop-branch:'))openedShelf=k.split(':')[1];
  if(k==='shop-showcase')openedShelf=['food','fun','discs'].includes(shopSection)?'needs':['pc','gear'].includes(shopSection)?'pc':openedShelf;
  let old;
- action(k,Date.now(),()=>{old=receiptSnapshot(k)});uiSound();save();
+ const growthBefore=growthSnapshot();
+ action(k,Date.now(),()=>{old=receiptSnapshot(k)});uiSound();const committed=save();
  const items=receiptData(k,old);
  if(items.length)workNote=shopNote='';
  if(page==='editor'&&['go-format','record','go-cover','edit-back','take'].includes(k.split(':')[0]))window.scrollTo(0,0);
@@ -1546,10 +1851,13 @@ root.addEventListener('click',e=>{
  if(e.detail===0)focusAfter(k,last,prior,nav);
  else if(k.startsWith('shop-branch:'))actionButton('shop-showcase')?.focus({preventScroll:true});
  else if(k==='shop-showcase')actionButton('shop-branch:'+openedShelf)?.focus({preventScroll:true});
- else if(last===page&&/^(topic|format|plan|cover|moment|shelf|live-theme|shop-section|prefs):/.test(k))actionButton(k)?.focus({preventScroll:true});
+ else if(last===page&&/^(market|topic|format|plan|cover|moment|shelf|live-theme|shop-section|prefs):/.test(k))actionButton(k)?.focus({preventScroll:true});
  if(k==='refill')urgentSupply()?.scrollIntoView({block:'nearest'});
- showReceipt(items);
+ // Cash stays in the wallet header; growth has a single visual and voice.
+ showReceipt(/^(publish|premiere|finish)$/.test(k)?items.filter(t=>t.kind!=='gain'):items);
  acknowledgeAction(k,old,items);
+ if(committed)showGrowth(growthBefore);
+ moveGrowth();
 });
 root.addEventListener('change',e=>{
  if(!e.target.matches('[data-music-file]')||!e.target.files?.length||!window.Audio)return;
@@ -1562,6 +1870,9 @@ root.addEventListener('change',e=>{
 });
 // A background statistics refresh replaces the DOM, but must not interrupt keyboard use.
 function renderStats(){
+ // Keep IME composition, text selection and the native mobile keyboard alive
+ // during a delayed payout. Hidden channel totals will refresh on close.
+ if(page==='channel'&&root.querySelector('.channel-designer')){applyPayout(0);return}
  const folds=[...root.querySelectorAll('.channel-more,.award-collection')];
  const expanded=folds.map(d=>d.open);
  const summary=folds.findIndex(d=>d.querySelector('summary')===document.activeElement);
@@ -1577,6 +1888,7 @@ function renderStats(){
  });
  if(musicFile)root.querySelector('[data-music-file]')?.focus({preventScroll:true});
  if(index>=0)controls()[index]?.focus({preventScroll:true});
+ moveGrowth();
 }
 // A paid wave can arrive while a player is looking at a disabled Buy button.
 // Patch only the affected text and controls. Replacing the whole page would
@@ -1604,9 +1916,8 @@ function applyPayout(amount){
   const item=gear.find(g=>g.id===id);
   if(item){gap.textContent=item.price>S.cash?'Не хватает '+money(item.price-S.cash):'Можно купить';gap.closest('.part-tile')?.classList.toggle('is-ready',item.price<=S.cash)}
  }
- for(const act of ['eat','movie']){
-  const button=root.querySelector('[data-act="care:'+act+'"]');
-  if(!button)continue;
+ for(const button of root.querySelectorAll('button[data-act^="care:"]')){
+  const act=button.dataset.act.split(':')[1];
   const caption=careCaption(act),label=root.querySelector('#state-'+act);
   button.disabled=!!caption;
   if(label){label.textContent=caption;label.hidden=!caption;}
@@ -1617,12 +1928,12 @@ function tick(){
  if(document.hidden)return;
  if(syncWindow()){render();return}
  if(S.needs.over)return;
- const now=Date.now(),cash=S.cash,previous=waveCounters();
+ const now=Date.now(),cash=S.cash,previous=waveCounters(),growthBefore=growthSnapshot();
  const settled=settle(now), retry=pendingAward()&&now>=awardRetry;
  if(settled||retry){
   if(retry)awardRetry=now+4000;
   const before=S.creatorAwards||0;
-  save();
+  const committed=save();
   if(!settled&&(S.creatorAwards||0)===before)return;
   if(['channel','detail','income','setup','liveResult'].includes(page)||
     (page==='editor'&&S.draft?.mode==='video'&&S.draft.stage!==2))renderStats();
@@ -1636,6 +1947,7 @@ function tick(){
     info.textContent=liveSummary(S.live,online);info.classList.toggle('notice',!!info.textContent);
    }
   }
+  if(committed)showGrowth(growthBefore);
  }
  if(previous)acknowledgeWave(previous);
  // Update only the clock text. Do not steal focus or reset the user's scroll.
@@ -1648,8 +1960,10 @@ if(window.addEventListener){
  window.addEventListener('online',()=>{prepareArt();if(!root.hasAttribute('data-art-posters'))loadPosters()});
  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refreshWindow()});
  window.addEventListener('pageshow',()=>{tick();syncMusic()});
- window.addEventListener('pagehide',()=>musicTrack?.pause());
- document.addEventListener('visibilitychange',()=>{tick();syncMusic()});
+ window.addEventListener('pagehide',()=>{clearGrowth();musicTrack?.pause()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGrowth();tick();syncMusic()});
+ for(const target of [window,window.visualViewport])for(const event of ['scroll','resize'])target?.addEventListener(event,moveGrowth,{passive:true});
+ root.addEventListener('toggle',moveGrowth,true);
  // A fixed deck must not hide a focused row in a long list.
  root.addEventListener('focusin',e=>{
   const el=e.target;
@@ -1661,12 +1975,12 @@ if(window.addEventListener){
  document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
   const focused=document.activeElement;
-  const shelf=focused?.closest('.cut-shelf,.cut-options');
-  if(shelf&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
-   const entries=[...shelf.querySelectorAll('button:not(:disabled)')],index=entries.indexOf(focused);
+  const editShelf=focused?.closest('.cut-shelf,.cut-options');
+  if(editShelf&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   const entries=[...editShelf.querySelectorAll('button:not(:disabled)')],index=entries.indexOf(focused);
    if(index<0)return;
    e.preventDefault();
-   const step=shelf.matches('.cut-shelf')&&['ArrowUp','ArrowDown'].includes(e.key)?2:1;
+   const step=editShelf.matches('.cut-shelf')&&['ArrowUp','ArrowDown'].includes(e.key)?2:1;
    const shift=['ArrowLeft','ArrowUp'].includes(e.key)?-step:step;
    entries[e.key==='Home'?0:e.key==='End'?entries.length-1:(index+entries.length+shift)%entries.length].focus();
    return;
@@ -1680,6 +1994,10 @@ if(window.addEventListener){
    items[n].focus();return;
   }
   if(e.key!=='Escape'||e.repeat)return;
+  if(e.isComposing)return;
+  if(page==='channel'&&root.querySelector('.channel-designer')){
+   e.preventDefault();actionButton('profile:cancel')?.click();return;
+  }
   const fold=focused?.closest('details[open]');
   if(fold){e.preventDefault();fold.open=false;fold.querySelector('summary').focus();return}
   if(page==='channel'&&shelf!=='published'&&actionButton('shelf:published')){
@@ -1690,6 +2008,8 @@ if(window.addEventListener){
   if(back){e.preventDefault();back.click()}
  });
 }
-if((!S.needs.over&&(settle()||pendingAward()))||restored)save();render();setInterval(tick,1000);
+const bootGrowth=growthSnapshot();
+if(((!S.needs.over&&(settle()||pendingAward()))||restored)&&save())showGrowth(bootGrowth);
+render();setInterval(tick,1000);
 
 })();
