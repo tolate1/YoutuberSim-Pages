@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101111"><title>Youtuber Simulator — Ночная студия</title><script>(()=>{const style=new URLSearchParams(location.search).get('studio-buttons');if(/^(0[1-5])$/.test(style??''))document.documentElement.dataset.studioButtons=style;else if(style!=='classic')document.documentElement.dataset.studioDock='on'})()</script>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#271926"><title>Youtuber Simulator — Ночная студия</title><script>(()=>{const style=new URLSearchParams(location.search).get('studio-buttons');if(/^(0[1-5])$/.test(style??''))document.documentElement.dataset.studioButtons=style;else if(style!=='classic')document.documentElement.dataset.studioDock='on'})()</script>
 <style>
 #boot{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:18px;background:#281a27;color:#ffebdb;font:19px/1.35 "Studio Grid Broadcast","Studio Grid",system-ui,sans-serif}
 #boot strong{font-size:24px;color:#ffa894}
@@ -27,13 +27,13 @@
   note.textContent='Не удалось загрузить игру. Проверь соединение и попробуй снова.';
  }
  // Load the critical styles in parallel without blocking the status or retry button.
- for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=12","reference-palette.css?v=release-retry11"]){
+ for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=ux15","reference-palette.css?v=gear26","cutroom.css?v=care-stream24","awards.css?v=caption29"]){
   const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=url;sheet.media='print';styles++;
   sheet.onload=()=>{sheet.media='all';styles--;finish()};sheet.onerror=fail;
   document.head.append(sheet);
  }
  const script=document.createElement('script');
- script.src='game.js?v=release-retry11';
+ script.src='game.js?v=caption29';
  script.onload=()=>{if(!app.querySelector('.frame'))return fail();game=true;finish()};
  script.onerror=fail;document.body.append(script);
 })();

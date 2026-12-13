@@ -1,0 +1,97 @@
+/* Each cell is a transparent 32×32 sprite, not a frame or a trophy tile. */
+.award-icon {
+ display:block;flex:none;width:32px;height:32px;position:relative;
+ background:url("trace-art/creator-awards.png?v=bare28") no-repeat;
+ background-size:500% 400%;background-position:var(--ax) var(--ay);
+ image-rendering:pixelated;
+}
+#app .creator-profile {container-type:inline-size}
+#app .channel-meters .metric-brief {display:none}
+#app .award-collection {margin:4px 0 0;border-top:1px solid #6b4050}
+#app .award-collection summary {display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;padding:0 6px;list-style:none;color:#fce5cc;font-size:15px}
+#app .award-collection summary::-webkit-details-marker{display:none}
+#app .award-collection summary:focus-visible {outline:2px solid #ffbd87;outline-offset:-2px}
+#app .award-collection summary>span {margin-inline-start:auto;color:#dfb0ab;font-size:13px;text-align:right}
+#app .award-collection summary::after {content:"+";flex:none;color:#ffca91;margin-inline-start:4px}
+#app .award-collection[open] summary::after {content:"−"}
+#app .award-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:0 0 5px}
+#app .award-grid li {min-width:0;display:grid;justify-items:center;gap:2px;text-align:center;color:#fce5cc;padding-block:4px}
+#app .award-grid small {font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+#app .award-empty {display:block;padding:2px 6px 6px;color:#dfb0ab}
+#app .award-pager {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block:0 6px}
+#app .award-pager button{min-height:44px}
+@container(max-width:356px){
+ #app .channel-meters .metric-full.long{display:none}
+ #app .channel-meters .metric-full.long+.metric-brief{display:inline}
+}
+@container(max-width:260px){
+ #app .channel-meters .metric-full{display:none}
+ #app .channel-meters .metric-brief{display:inline}
+ [data-studio-dock] #app .channel-meters .stack-numbers strong{font-size:15px}
+ #app .award-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .award-collection summary{font-size:14px;padding-inline:0;gap:3px}
+ #app .award-collection summary>span{font-size:12px}
+}
+@media(min-width:554px) and (max-height:340px){
+ [data-studio-dock] #app .ref-channel .creator-tools{margin-top:8px}
+ [data-studio-dock] #app .ref-channel .channel-head{margin:4px 0}
+ [data-studio-dock] #app .channel-meters .metricgrid{padding:1px 0}
+ #app .award-collection{margin-top:0}
+}
+.award-fx{
+ position:fixed;inset:0;z-index:1000;pointer-events:none;display:grid;place-items:center;
+}
+.award-fx .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.award-burst{
+ width:min(92vw,86vh,550px);aspect-ratio:1;position:relative;display:grid;place-items:center;
+}
+.award-burst .prize-rays,.award-burst .prize-halo{
+ position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;
+}
+.award-burst .prize-halo{
+ background:radial-gradient(circle,#fff6c29c 0%,#ffd38365 12%,#f584501e 33%,transparent 55%);
+}
+.award-burst .award-icon{
+ width:128px;height:128px;z-index:1;filter:drop-shadow(0 6px 7px #1f101caa);
+}
+@media(max-height:500px),(max-width:350px){
+ .award-burst .award-icon{width:96px;height:96px}
+}
+@media(min-width:950px) and (min-height:670px){
+ .award-burst .award-icon{width:160px;height:160px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .award-fx:not(.award-still) .award-burst{animation:bare-exit 2340ms linear both}
+ .award-fx:not(.award-still) .award-icon{animation:bare-icon 620ms steps(15,end) both}
+ .award-fx:not(.award-still) .prize-halo{animation:bare-halo 1460ms steps(28,end) both}
+}
+@keyframes bare-exit{0%,78%{opacity:1}100%{opacity:0}}
+@keyframes bare-icon{0%{opacity:0;transform:translateY(12px)}26%{opacity:1;transform:translateY(2px)}68%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes bare-halo{0%{opacity:.08}34%{opacity:1}100%{opacity:.6}}
+
+/* Text lives on the same click-through layer: no dialog or plate behind it. */
+.award-burst{--badge-size:128px}
+.award-burst .award-icon{width:var(--badge-size);height:var(--badge-size)}
+.award-caption,.award-credit{
+ position:absolute;z-index:2;inset-inline:0;text-align:center;padding-inline:5px;
+ line-height:1.16;font-weight:800;
+ text-shadow:0 2px #23141e,0 0 6px #21121e;
+ -webkit-text-stroke:2px #241722;paint-order:stroke fill;
+}
+.award-caption{bottom:calc(50% + var(--badge-size) * .28 + 9px);display:grid;gap:4px}
+.award-caption strong{color:#fff2d6;font-size:clamp(20px,5vw,29px);line-height:1.12}
+.award-caption span{color:#ffe0b6;font-size:clamp(15px,3.8vw,22px)}
+.award-credit{top:calc(50% + var(--badge-size) * .28 + 9px);color:#e1efb5;font-size:clamp(17px,4.2vw,24px)}
+@media(max-height:500px),(max-width:350px){
+ .award-burst{--badge-size:96px}
+ .award-caption{gap:3px}
+ .award-caption strong{font-size:20px}
+ .award-caption span{font-size:15px}
+ .award-credit{font-size:17px}
+}
+@media(min-width:950px) and (min-height:670px){.award-burst{--badge-size:160px}}
+@media(prefers-reduced-motion:no-preference){
+ .award-fx:not(.award-still) .award-burst{animation-duration:3320ms}
+ .award-fx:not(.award-still) :is(.award-caption,.award-credit){animation:award-wordmark 400ms 110ms steps(10,end) both}
+}
+@keyframes award-wordmark{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}

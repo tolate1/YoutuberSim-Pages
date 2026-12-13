@@ -1,18 +1,18 @@
 /* Studio console: frame, control face, instruments and navigation are separate.
    The original studio scene, all handlers, sprites and game state are reused. */
 .studio-console{display:contents}
-[data-studio-dock] .frame:has(.ref-studio){
+[data-studio-dock] .frame{
  --case-deep:#20171f;--case:#392934;--case-edge:#9e747f;--case-mid:#66505e;
  --case-ink:#f6e5d1;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top,
+[data-studio-dock] .frame>.top,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{
  background:linear-gradient(#3e2e39,#2e232d 76%,#2a2029);
  border:2px solid #795360;
  box-shadow:inset 0 2px #a17b83,inset 0 -3px #241b25,0 3px #140f15;
  border-radius:0;color:var(--case-ink);
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top{
+[data-studio-dock] .frame>.top{
  min-height:56px;margin:6px clamp(6px,2vw,14px) 0;
  padding-inline:clamp(6px,2vw,14px);
 }
@@ -84,23 +84,23 @@
 @media(prefers-reduced-motion:reduce){[data-studio-dock] .ref-play-actions .btn{transition:none}}
 
 /* Reference pass: chamfers, separate inset face and skirt, vents, fasteners. */
-[data-studio-dock] .frame:has(.ref-studio){
+[data-studio-dock] .frame{
  --steel:linear-gradient(180deg,#91636c 0 2px,#60434e 2px 6px,#483440 14%,#3b2b36 87%,#78515e);
  --short-case:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top,
+[data-studio-dock] .frame>.top,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{
  position:relative;isolation:isolate;border:0;box-shadow:none;background:none;
  padding-block:6px;min-height:63px;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame>.top::before,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before,
-[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame>.top::after,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{
  content:"";position:absolute;inset:0;clip-path:var(--short-case);background:var(--steel);
  z-index:-2;pointer-events:none;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame>.top::after,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{
  z-index:-1;inset:4px;
  background:
@@ -111,7 +111,7 @@
  repeating-linear-gradient(#42303b 0 2px,#402e39 2px 3px);
  box-shadow:inset 0 1px #ab8288,inset 0 -2px #241a24;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top{margin-inline:4px;padding-inline:12px}
+[data-studio-dock] .frame>.top{margin-inline:4px;padding-inline:12px}
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:9px}
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{
  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
@@ -189,7 +189,7 @@
  [data-studio-dock] .ref-play-actions .stream-btn .item-icon{width:45px;height:45px}
 }
 @media(max-width:350px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:7px}
+ [data-studio-dock] .frame>.top{padding-inline:7px}
  [data-studio-dock] .ref-play-actions{--angle:16px;padding-inline:8px;background-size:8px 49%}
  [data-studio-dock] .ref-play-actions .btn{min-height:90px;padding-left:7px;padding-right:12px}
  [data-studio-dock] .ref-play-actions .white{padding-right:21px}
@@ -202,14 +202,14 @@
 
 /* Inked raster parts at native logical pixel sizes. Content and input stay live. */
 [data-studio-dock] .studio-console::before,
-[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame>.top::before,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{
  box-sizing:border-box;clip-path:none;box-shadow:none;background:none;
  border:12px solid transparent;border-image:url("dock-art/steel-bezel.png") 12 fill / 12px stretch;
  image-rendering:pixelated;
 }
 [data-studio-dock] .studio-console::after,
-[data-studio-dock] .frame:has(.ref-studio)>.top::after,
+[data-studio-dock] .frame>.top::after,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::after{content:none}
 [data-studio-dock] .ref-play-actions{
  background:url("dock-art/vent.png") 0 49%/16px 43px no-repeat,
@@ -295,15 +295,15 @@
 
 /* These immutable raster masks are traced individually from the approved
    853×1844 concept, then repainted on the 195 px logical width. */
-[data-studio-dock] .frame:has(.ref-studio)>.top{min-height:62px;margin:0;padding:7px 17px}
-[data-studio-dock] .frame:has(.ref-studio)>.top::before,
+[data-studio-dock] .frame>.top{min-height:62px;margin:0;padding:7px 17px}
+[data-studio-dock] .frame>.top::before,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before,
 [data-studio-dock] .ref-play-actions::before,
 [data-studio-dock] .daycard::before{
  border:0;border-image:none;box-shadow:none;background:var(--art) center / 100% 100% no-repeat;
  image-rendering:pixelated;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top::before{--art:url("trace-art/header.png")}
+[data-studio-dock] .frame>.top::before{--art:url("trace-art/header.png")}
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav::before{--art:url("trace-art/nav.png")}
 [data-studio-dock] .ref-play-actions::before{--art:url("trace-art/action-case.png")}
 [data-studio-dock] .daycard::before{--art:url("trace-art/meters.png")}
@@ -347,7 +347,7 @@
  [data-studio-dock] .daycard{padding-block:20px;min-height:220px}
 }
 @media(max-width:350px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:10px}
+ [data-studio-dock] .frame>.top{padding-inline:10px}
  [data-studio-dock] .ref-play-actions .white{padding-left:5px;padding-right:24px}
  [data-studio-dock] .ref-play-actions .stream-btn{padding-left:14px;padding-right:7px}
  [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:10px;min-height:68px}
@@ -356,8 +356,8 @@
 /* Studio readability and ergonomics. Traced art and main keys are not changed. */
 [data-studio-dock]:has(.ref-studio){scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 [data-studio-dock] .ref-studio{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
-[data-studio-dock] .frame:has(.ref-studio)>.top{min-height:calc(62px + env(safe-area-inset-top));padding-top:calc(7px + env(safe-area-inset-top))}
-[data-studio-dock] .frame:has(.ref-studio)>.top button,
+[data-studio-dock] .frame>.top{min-height:calc(62px + env(safe-area-inset-top));padding-top:calc(7px + env(safe-area-inset-top))}
+[data-studio-dock] .frame>.top button,
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav button{min-width:44px;min-height:44px}
 [data-studio-dock] .daycard .need-line{column-gap:8px;align-content:center}
 [data-studio-dock] .daycard .need-caption,[data-studio-dock] .daycard .need-value{line-height:1.15;padding-bottom:1px}
@@ -395,14 +395,14 @@
 
 /* Section-by-section material match on the traced pixel grid: utility nests,
    recessed instrument tracks, and an inset selected tab. No main key edits. */
-[data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:5px}
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+[data-studio-dock] .frame>.top{column-gap:5px}
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance){
  border:0;background:var(--utility) center / 100% 100% no-repeat;
  box-shadow:none;image-rendering:pixelated;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{--utility:url("trace-art/utility-key.png")}
-[data-studio-dock] .frame:has(.ref-studio)>.top .balance{--utility:url("trace-art/utility-wide.png")}
-[data-studio-dock] .frame:has(.ref-studio)>.top button:focus-visible{
+[data-studio-dock] .frame>.top .settings-btn{--utility:url("trace-art/utility-key.png")}
+[data-studio-dock] .frame>.top .balance{--utility:url("trace-art/utility-wide.png")}
+[data-studio-dock] .frame>.top button:focus-visible{
  outline:2px solid #f6cc92;outline-offset:1px;
 }
 [data-studio-dock] .daycard .need-line progress{
@@ -431,23 +431,23 @@
 }
 [data-studio-dock] .frame:has(.ref-studio)>.deck .nav button[aria-current=page]{background-size:100% calc(100% - 6px)}
 @media(max-width:355px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:3px}
+ [data-studio-dock] .frame>.top{column-gap:3px}
  [data-studio-dock] .frame:has(.ref-studio)>.deck .nav{padding-inline:13px;gap:4px}
 }
 
 /* Continuous shell: both traced pieces share the same side-rail pixel columns. */
-[data-studio-dock] .frame:has(.ref-studio)>.top::before{--art:url("trace-art/joined-header.png")}
+[data-studio-dock] .frame>.top::before{--art:url("trace-art/joined-header.png")}
 [data-studio-dock] .ref-play-actions::before{--art:url("trace-art/joined-hood.png")}
 [data-studio-dock] .daycard::before{--art:url("trace-art/joined-meters.png")}
 [data-studio-dock] .daycard{margin-inline:0;margin-top:-3px}
-[data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:19px}
+[data-studio-dock] .frame>.top{padding-inline:19px}
 @media(max-width:350px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:14px}
+ [data-studio-dock] .frame>.top{padding-inline:14px}
  [data-studio-dock] .daycard{padding-inline:8%}
 }
 /* Desktop: stretch straight runs only, never the hand-drawn triangle corners. */
 @media(min-width:561px){
- [data-studio-dock] .frame:has(.ref-studio)>.top::before{
+ [data-studio-dock] .frame>.top::before{
   --art:none;background:none;border:solid transparent;
   border-width:19px 24px;border-image:url("trace-art/joined-header.png") 10 13 fill / 19px 24px stretch;
  }
@@ -466,7 +466,7 @@
 @media(min-width:561px){[data-studio-dock] .ref-play-actions::after{background-size:32px 52px}}
 @media(max-width:350px){[data-studio-dock] .ref-play-actions::after{background-size:16px 42px}}
 @media(max-width:560px){
- [data-studio-dock] .frame:has(.ref-studio)>.top::before{
+ [data-studio-dock] .frame>.top::before{
   --art:none;background:none;border:solid transparent;
   border-width:19px 24px;
   border-image:url("trace-art/joined-header.png") 10 13 fill / 19px 24px stretch;
@@ -476,94 +476,94 @@
 /* Header controls sit inside (not on) the bezel. The visible faces carry
    clearance; the underlying rectangular targets stay at least 44 px. */
 .wallet-compact{display:none}
-[data-studio-dock] .frame:has(.ref-studio)>.top{
+[data-studio-dock] .frame>.top{
  padding-inline:17px;column-gap:5px;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top::before{
+[data-studio-dock] .frame>.top::before{
  border-image-slice:10 12 fill;border-image-width:19px 21px;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance){
  background-size:100% calc(100% - 6px);
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance):focus-visible{
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance):focus-visible{
  outline-offset:0;
 }
 @media(min-width:356px){
- [data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:46px}
+ [data-studio-dock] .frame>.top .settings-btn{min-width:46px}
 }
 @media(max-width:560px){
- [data-studio-dock] .frame:has(.ref-studio)>.top .wallet-exact{display:none}
- [data-studio-dock] .frame:has(.ref-studio)>.top .wallet-compact{display:inline}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:13px}
+ [data-studio-dock] .frame>.top .wallet-exact{display:none}
+ [data-studio-dock] .frame>.top .wallet-compact{display:inline}
+ [data-studio-dock] .frame>.top .balance{font-size:13px}
 }
 @media(max-width:355px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:13px;column-gap:3px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{gap:2px;padding-inline:5px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:24px;height:24px}
+ [data-studio-dock] .frame>.top{padding-inline:13px;column-gap:3px}
+ [data-studio-dock] .frame>.top .balance{gap:2px;padding-inline:5px}
+ [data-studio-dock] .frame>.top .balance .item-icon{width:24px;height:24px}
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance){
  clip-path:none;flex-shrink:0;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .balance>span{flex:none}
+[data-studio-dock] .frame>.top .balance>span{flex:none}
 @media(max-width:355px){
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:12px;padding-inline:5px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:17px;height:17px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:25px;height:21px}
+ [data-studio-dock] .frame>.top .balance{font-size:12px;padding-inline:5px}
+ [data-studio-dock] .frame>.top .balance .item-icon{width:17px;height:17px}
+ [data-studio-dock] .frame>.top .studio-brand{width:25px;height:21px}
 }
 @media(min-width:356px) and (max-width:385px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:4px;padding-inline:14px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance .item-icon{width:23px;height:23px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:28px;height:22px}
+ [data-studio-dock] .frame>.top{column-gap:4px;padding-inline:14px}
+ [data-studio-dock] .frame>.top .balance .item-icon{width:23px;height:23px}
+ [data-studio-dock] .frame>.top .studio-brand{width:28px;height:22px}
 }
 
 /* Traced upper instrument panel: fixed corner cuts, inset rim, top fasteners,
    and a separate divider between the wordmark and the utility keys. */
-[data-studio-dock] .frame:has(.ref-studio)>.top{column-gap:5px;padding-inline:20px}
-[data-studio-dock] .frame:has(.ref-studio)>.top::before{
+[data-studio-dock] .frame>.top{column-gap:5px;padding-inline:20px}
+[data-studio-dock] .frame>.top::before{
  border-image:url("trace-art/joined-header.png") 28 24 fill / 28px 24px stretch;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .brand-only{
+[data-studio-dock] .frame>.top .brand-only{
  flex:1 1 auto;min-width:max-content;position:relative;gap:8px;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .brand-only::after{
+[data-studio-dock] .frame>.top .brand-only::after{
  content:"";position:absolute;right:3px;top:7px;bottom:7px;width:1px;
  background:#a87980;box-shadow:1px 0 #533746;pointer-events:none;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:37px;height:26px}
-[data-studio-dock] .frame:has(.ref-studio)>.top .brand-word{font-size:clamp(14px,4.35vw,22px);color:#f9e3cb}
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance){
+[data-studio-dock] .frame>.top .studio-brand{width:37px;height:26px}
+[data-studio-dock] .frame>.top .brand-word{font-size:clamp(14px,4.35vw,22px);color:#f9e3cb}
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance){
  position:relative;isolation:isolate;background:none;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top :is(.settings-btn,.balance)::before{
+[data-studio-dock] .frame>.top :is(.settings-btn,.balance)::before{
  content:"";pointer-events:none;position:absolute;z-index:-1;inset:3px 1px 2px;
  border:solid transparent 5px;border-image:var(--utility) 5 fill / 5px stretch;
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:44px}
-[data-studio-dock] .frame:has(.ref-studio)>.top .balance{min-width:67px;padding-inline:7px;font-size:15px}
+[data-studio-dock] .frame>.top .settings-btn{min-width:44px}
+[data-studio-dock] .frame>.top .balance{min-width:67px;padding-inline:7px;font-size:15px}
 @media(min-width:561px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:24px;column-gap:7px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn{min-width:54px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{min-width:84px;font-size:16px}
+ [data-studio-dock] .frame>.top{padding-inline:24px;column-gap:7px}
+ [data-studio-dock] .frame>.top .settings-btn{min-width:54px}
+ [data-studio-dock] .frame>.top .balance{min-width:84px;font-size:16px}
 }
 @media(max-width:385px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:16px;column-gap:4px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .brand-only{gap:5px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:29px;height:23px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:13px;min-width:58px}
+ [data-studio-dock] .frame>.top{padding-inline:16px;column-gap:4px}
+ [data-studio-dock] .frame>.top .brand-only{gap:5px}
+ [data-studio-dock] .frame>.top .studio-brand{width:29px;height:23px}
+ [data-studio-dock] .frame>.top .balance{font-size:13px;min-width:58px}
 }
 @media(max-width:355px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-inline:13px;column-gap:3px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .brand-only::after{right:1px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .brand-word{font-size:13px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .studio-brand{width:25px;height:21px}
- [data-studio-dock] .frame:has(.ref-studio)>.top .balance{font-size:12px;padding-inline:5px}
+ [data-studio-dock] .frame>.top{padding-inline:13px;column-gap:3px}
+ [data-studio-dock] .frame>.top .brand-only::after{right:1px}
+ [data-studio-dock] .frame>.top .brand-word{font-size:13px}
+ [data-studio-dock] .frame>.top .studio-brand{width:25px;height:21px}
+ [data-studio-dock] .frame>.top .balance{font-size:12px;padding-inline:5px}
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn:not(.bell-btn){
+[data-studio-dock] .frame>.top .settings-btn:not(.bell-btn){
  --utility:url("trace-art/utility-settings.png");
 }
-[data-studio-dock] .frame:has(.ref-studio)>.top .settings-btn:not(.bell-btn)::before{
+[data-studio-dock] .frame>.top .settings-btn:not(.bell-btn)::before{
  border-image-slice:5 11 11 5 fill;border-image-width:5px 11px 11px 5px;
 }
 @media(min-width:386px) and (max-width:560px){
- [data-studio-dock] .frame:has(.ref-studio)>.top{padding-right:13px}
+ [data-studio-dock] .frame>.top{padding-right:13px}
 }
