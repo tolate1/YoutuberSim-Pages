@@ -8,6 +8,7 @@ const rigArt={"case-skin":[64,77,"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA
 const iconAliases={video:'camera',live:'broadcast-mic',publish:'camera',studio:'tower',channel:'cover',shop:'psu',horror:'game-disc',forest:'game-disc',race:'game-disc'};
 const simpleGlyphs={plus:'+',check:'✓',mic:'MIC',monitor:'LCD',lamp:'●'};
 const ico=(name,n=16)=>{
+ if(name==='trophy'||name==='key')return '<img width="32" height="32" class="item-icon" data-sprite="'+name+'" alt="" src="city/'+name+'.png">';
  if(name==='brand')return '<img class="studio-brand" width="32" height="24" alt="" src="'+studioArt.brand+'">';
  const key=iconAliases[name]??name, src=inventorySprites[key];
  if(src)return '<img class="item-icon" width="32" height="32" data-sprite="'+key+'" alt="" src="'+src+'">';
@@ -67,7 +68,7 @@ function channelProfile(raw){
  const pick=(options,key)=>options.find(([id])=>id===key)?.[0]??options[0][0];
  return {name:channelName(raw?.name)||'Мой канал',avatar:pick(channelAvatars,raw?.avatar),banner:pick(channelBanners,raw?.banner)};
 }
-const fresh=()=>({v:3,workXP:0,needs:{minutes:480,food:100,water:100,mood:100,over:false},cash:0,subs:0,earned:0,theme:0,draft:null,live:null,feed:[],events:[],streams:[],gear:[],spending:[],starter:false,partnerAt:null,seq:1});
+const fresh=()=>({v:3,workXP:0,home:City.start(480),needs:{minutes:480,food:100,water:100,mood:100,over:false},cash:0,subs:0,earned:0,theme:0,draft:null,live:null,feed:[],events:[],streams:[],gear:[],spending:[],starter:false,partnerAt:null,seq:1});
 let persisted=null, storageNotice='';
 const BACKUP=KEY+'-backup';
 let saveBlocked=false,restored=false;
@@ -83,6 +84,7 @@ function decodeSave(raw){
   if(![s.cash,s.earned,s.subs,s.seq].every(count)||s.seq<1||!(s.partnerAt===null||count(s.partnerAt))||!topic(s.theme))return null;
   s.streams??=[];s.events??=[];s.needs??=fresh().needs;
   if(![s.needs.food,s.needs.water,s.needs.mood].every(x=>count(x)&&x<=100)||!count(s.needs.minutes))return null;
+  if(s.home!==undefined&&!City.valid(s.home))return null;
   if(!s.feed.every(x=>count(x.id)&&topic(x.topic)&&!!kinds[x.format]&&['short','video'].includes(x.mode)&&
     typeof x.title==='string'&&!/[<>]/.test(x.title)&&[x.views,x.at,x.earned,x.waves].every(count)&&x.waves<=3&&
     Number.isFinite(x.conv)&&Array.isArray(x.plan)&&x.plan.length===3&&x.plan.every(count)))return null;
@@ -134,6 +136,7 @@ function syncWindow(){
  try{raw=localStorage.getItem(KEY)}catch{return false}
  if(raw===persisted)return false;
  clearGrowth();stopAwardReveal();
+ stopCityFX();viewingHome=null;movedTo='';rentNotice='';rankPage=null;panelTrail.length=0;
  S=read();recap=null;selected=null;workNote='';shopNote='';shopReturn=null;
  if(!['studio','channel','shop','jobs'].includes(page))go('studio');
  if(!restored&&!saveBlocked)storageNotice='Прогресс обновлён из другого окна.';
@@ -336,7 +339,7 @@ function projection(d,premiere=false){
  const fatigue=repetition(mode,d.topic,d.format)?.84:1;
  const skill=done()>=5?1.06:1, risk=d.take==='risk';
  const dialogue=!short&&d.take==='chat',quick=!short&&d.take==='quick';
- const reach=Math.round((short?117:t.base*f.v)*(premiere?1.25:!short&&S.finale?.topic===d.topic?1.1:1)*fatigue*skill*(risk?1.18:dialogue?.77:quick?.53:1)*(d.cover==='story'?1.10:1)*(owned('lamp')?1.12:1)*(d.take==='cut'?1.16:1)*(d.moodReach??1)*(owned('tower')?1.08:1)*(owned('mouse')?1.04:1)*(short?1:1+proCount()*.02));
+ const reach=Math.round((short?117:t.base*f.v)*(premiere?1.25:!short&&S.finale?.topic===d.topic?1.1:1)*fatigue*skill*(risk?1.18:dialogue?.77:quick?.53:1)*(d.cover==='story'?1.10:1)*(owned('lamp')?1.12:1)*(d.take==='cut'?1.16:1)*(d.moodReach??1)*(owned('tower')?1.08:1)*(owned('mouse')?1.04:1)*(short?1:1+proCount()*.02)*(1+City.boost(S)/100));
  const conv=(short?.057:f.k)+(risk?0:dialogue?.058:.009)+(d.cover==='quiet'?.007:0)+(owned('mic')&&d.format===2?.015:0)+(owned('keyboard')?.007:0);
  return {reach,conv,fatigue};
 }
@@ -399,12 +402,160 @@ function finishLive(now){
  go('liveResult');
 }
 function go(p){if(p===page)return;page=p;window.scrollTo(0,0)}
+// Homes and the fictional leaderboard are in-context destinations, not
+// additional dock tabs. Prices are confirmed in a second step and rechecked.
+let viewingHome=null,movedTo='',rentNotice='',rankPage=null;
+const districtImage=(id,label='')=>'<img class="city-view" width="180" height="46" alt="'+label+'" src="city/'+id+'.png">';
+const districtClock=m=>'день '+num(1+Math.floor(m/City.day))+', '+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const rentSoon=()=>{const h=City.home(S);return h.id==='rent'&&h.next-S.needs.minutes<=240};
+const hasBill=()=>!!(rentNotice||rentSoon()||City.home(S).debt);
+const homeEffect=h=>'Без аренды · +'+h.boost+'% к просмотрам';
+function homeLine(){
+ const h=City.home(S);
+ if(h.id!=='rent')return homeEffect(City.homes[h.id]);
+ if(h.debt)return 'Долг '+money(h.debt)+' · без штрафа';
+ return 'Аренда '+money(City.rent)+' · '+districtClock(h.next);
+}
+function homeEntrance(){
+ const h=City.home(S);
+ return '<button class="city-home'+(hasBill()?' city-due':'')+'" data-act="housing">'+
+  ico('key')+'<span><strong>Мой дом</strong><small>'+homeLine()+'</small></span><i class="city-next" aria-hidden="true"></i></button>';
+}
+function homeBilling(){
+ if(['studio','housing','income','notices','settings','ladder'].includes(page))return '';
+ let label=rentNotice;
+ if(!label&&rentSoon()&&['jobs','shop','editor','live','setup'].includes(page)){
+  label='Аренда '+money(City.rent)+' · '+districtClock(City.home(S).next);
+ }
+ if(!label)return '';
+ return '<button data-act="housing" class="city-bill" aria-label="'+label+'. Открыть жильё">'+ico('key')+
+   '<span role="status">'+label+'</span><i class="city-next" aria-hidden="true"></i></button>';
+}
+function homeHistory(){
+ const h=City.home(S),record=S.spending.findLast(p=>p.id==='rent');
+ if(h.id!=='rent'||!record&&!hasBill())return '';
+ return '<div class="list">'+row(h.debt?'Аренда отложена':rentSoon()?'Скоро аренда':'Аренда оплачена',
+  (record&&!h.debt&&!rentSoon()?'−'+money(record.price)+' · день '+record.gameDay:homeLine()),'housing','key',null,'Дом')+'</div>';
+}
+function enterCity(k,cityAt){
+ const [a,b]=k.split(':');
+ if(a==='ladder'&&page!==a)rankPage=null;
+ if(a==='housing'&&page!==a){viewingHome=null;movedTo=''}
+ if(page==='housing'){
+  if(a==='housing-back'&&viewingHome){
+   viewingHome=null;window.scrollTo(0,0);return true;
+  }
+  if(a==='home-view'){
+   const quote=City.quote(S,b);
+   if(!viewingHome&&quote){viewingHome=quote;movedTo='';window.scrollTo(0,0)}
+  }
+  if(a==='home-buy'&&viewingHome?.id===b&&City.purchase(S,b,viewingHome.total,cityAt)){
+   movedTo=b;viewingHome=null;window.scrollTo(0,0);
+  }
+  if(a==='pay-rent'&&!viewingHome&&City.settleDebt(S,Number(b),cityAt))rentNotice='Долг погашен';
+ }
+ if(page==='ladder'&&(a==='rank'||a==='rank-go')){
+  if(b==='near')rankPage=null;
+  else if(/^[0-3]$/.test(b))rankPage=+b;
+ }
+ return false;
+}
+function homeChoice(id){
+ const q=City.quote(S,id);if(!q)return '';
+ const g=City.homes[id],gap=q.total-S.cash;
+ return '<button data-act="home-view:'+id+'" class="city-property" '+(gap<=0?'data-ready':'')+'>'+
+  districtImage(id)+'<span class="city-property-label"><strong>'+g.name+'</strong><b>'+money(q.total)+'</b></span>'+
+  '<span class="city-property-perk"><span>+'+g.boost+'% к просмотрам</span><i class="city-next" aria-hidden="true"></i></span>'+
+  '<progress aria-label="Накоплено с учётом аренды" max="'+q.total+'" value="'+Math.min(S.cash,q.total)+'"></progress></button>';
+}
+function homeDeal(q){
+ const h=City.homes[q.id],remaining=S.cash-q.total;
+ const amount=(text,n,style='')=>'<div class="city-amount '+style+'"><span>'+text+'</span><b>'+n+'</b></div>';
+ return '<section class="city-review" data-sale="'+q.id+'">'+
+  '<div class="city-summary">'+districtImage(q.id)+'<h2>'+h.name+'</h2>'+
+   '<p>'+(q.credit?'Прирост просмотров: +'+City.homes.flat.boost+'% → +'+h.boost+'% для новых роликов.':
+    'Без аренды. Новые ролики получат +'+h.boost+'% к просмотрам.')+'</p></div>'+
+  '<div class="city-check">'+
+   amount('Цена',money(h.price))+(q.credit?amount('Зачёт квартиры','−'+money(q.credit),'city-credit'):'')+
+   (q.debt?amount('Долг по аренде','+'+money(q.debt)):'')+
+   amount('К оплате',money(q.total),'city-total')+
+   (remaining<0?amount('Не хватает',money(-remaining),'city-low'):amount('Останется',money(remaining)))+
+   '<div class="city-cta">'+B('Купить за '+money(q.total),'home-buy:'+q.id,'white','key',remaining<0)+
+    (remaining<0?B('К работе','tab:jobs','ghost','courier'):B('Отмена','housing-back','ghost'))+
+   '</div></div></section>';
+}
+function housing(){
+ const h=City.home(S),current=City.homes[h.id],renter=h.id==='rent';
+ if(viewingHome)return headline('Покупка жилья','','housing-back')+homeDeal(viewingHome);
+ const payment=h.debt?'<div class="city-debt">'+
+  '<strong>Долг '+money(h.debt)+' · без штрафа</strong><p>Можно заплатить позже или при покупке жилья.</p>'+
+  (S.cash>=h.debt?B('Погасить '+money(h.debt),'pay-rent:'+h.debt,'ghost','cash'):B('К работе','tab:jobs','ghost','courier'))+
+  '</div>':'';
+ const details=renter?
+  '<p>Аренда '+money(City.rent)+' каждые 3 игровых дня</p><p class="city-deadline">Списание: '+districtClock(h.next)+'</p>'+
+  (!h.debt&&S.cash<City.rent?'<p class="city-help">При нехватке денег отсрочка без штрафа.</p>':'')+payment:
+  '<p>Своё жильё · без аренды</p><p class="city-deadline">+'+current.boost+'% к просмотрам новых роликов</p>';
+ const next=City.quote(S,renter?'flat':'loft');
+ const progress=next?'<section class="city-offers"><div class="city-purse">'+
+  '<h2>'+(renter?h.debt?'Цены с долгом':'Купить жильё':'Переехать')+'</h2>'+
+  '<span>'+ico('cash')+money(S.cash)+'</span></div>'+
+  '<div class="city-properties">'+homeChoice('flat')+homeChoice('loft')+'</div>'+
+  (renter?'':'<p class="city-help">Зачёт квартиры: −'+money(current.price)+'</p>')+
+  '</section>':'';
+ return headline('Мой дом','','housing-back')+
+  '<div class="city-listings"><section class="city-summary" data-residence="'+h.id+'">'+districtImage(h.id)+
+  '<h2>'+current.name+'</h2>'+details+
+  (!renter?B(movedTo?'Открыть новую студию':'В студию','tab:studio','white','studio'):'')+
+  (movedTo?'<span class="sr-only" role="status">Ключи получены. '+current.name+'. Аренда прекращена.</span>':'')+
+  (rentNotice?'<p class="city-paid" role="status">'+rentNotice+'</p>':'')+
+  '</section>'+progress+'</div>';
+}
+function rankChip(){
+ const n=City.board(S).rank;
+ return '<button type="button" class="city-rank-link" data-act="ladder" aria-label="Игровой топ каналов. Место '+n+' из '+City.count+'">'+
+  '<span>'+ico('trophy')+'Топ: '+n+'</span></button>';
+}
+function ladder(){
+ const {rank,rows,ahead,gap}=City.board(S),profile=channelProfile(S.channelProfile);
+ const name=profile.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const size=6,near=Math.floor((rank-1)/size),part=rankPage??near,first=part*size;
+ const myself=rows[rank-1],threshold=ahead?ahead.subs+1:S.subs;
+ const short=n=>n>=1000000?num(Math.floor(n/100000)/10)+' млн':num(n);
+ const answer='<section class="city-place" aria-label="Моя позиция">'+
+  '<div class="city-standing">'+ico('trophy')+'<div><h2>'+rank+'-е место <small>из '+City.count+'</small></h2>'+
+  '<p>'+short(S.subs)+' подп.</p></div></div>'+
+  (ahead?'<p class="city-goal">До '+(rank-1)+'-го места <b>+'+num(gap)+' подп.</b></p>'+
+    '<progress aria-label="Подписчики до обгона" value="'+S.subs+'" max="'+threshold+'"></progress>'+
+    '<p class="city-help">Впереди: '+ahead.name+'</p>':'<p class="city-goal">Ты впереди всех!</p>')+
+  '</section>';
+ const line=(r,i)=>{
+  const n=first+i+1,paint=['ffbe78','b7d2ca','efa28a','ba9ac7','b4cd8b','acb7da'];
+  return '<li class="city-racer" data-position="'+n+'"'+(r.player?' aria-current="true"':'')+'>'+
+   '<b>'+n+'</b><span class="city-bust" style="--disc:#'+paint[(r.index??0)%6]+'">'+ico(r.player?profile.avatar:r.icon)+'</span>'+
+   '<span class="city-racer-info"><strong dir="auto">'+(r===myself?name:r.name)+'</strong><small>'+(r.player?'Твой канал':r.genre)+'</small></span>'+
+   '<span class="city-score" aria-label="'+num(r.subs)+' подписчиков">'+short(r.subs)+'</span></li>';
+ };
+ const jump=(p,label,icon='')=>'<button data-act="'+(icon?'rank-go:':'rank:')+p+'"'+(p<0||p>=City.count/size?' disabled':'')+
+  (!icon?' aria-pressed="'+(p==='near'?rankPage===null:rankPage===0)+'"':' data-step="'+icon+'"')+'>'+
+  (icon?'<i class="city-next '+icon+'" aria-hidden="true"></i><span class="sr-only">'+label+'</span>':label)+'</button>';
+ return headline('Топ каналов','Вымышленные каналы<span class="city-extra"> · подписчики</span>','ladder-back')+
+  '<div class="city-board"><aside>'+answer+
+  '<div role="group" aria-label="Позиции" class="switch city-filters">'+jump(0,'Лидеры')+jump('near','К себе')+'</div>'+
+  '</aside><section class="city-table">'+
+  '<ol class="city-racers" start="'+(first+1)+'">'+rows.slice(first,first+size).map(line).join('')+'</ol>'+
+  '<div class="city-pages">'+jump(part-1,'Выше','city-prev')+
+   '<span role="status">Места '+(first+1)+'–'+(first+size)+'</span>'+jump(part+1,'Ниже','city-forward')+'</div></section></div>';
+}
+
 function action(k,now=Date.now(),observe){
  const [a,b]=k.split(':');
  if(S.needs.over){if(a==='restart-confirm')go('restart');if(a==='restart-cancel')go('studio');if(a==='restart') {S=fresh();recap=null;selected=null;shelf='published';go('studio')}return}
  // Credit overdue waves before counting a new publication or stream.
  settle(now);
  if(observe)observe();
+ const minuteBefore=S.needs.minutes;
+ rentNotice='';
+ if(enterCity(k,now))return;
  if(page==='shop'&&(a==='market'||a==='care')&&Object.hasOwn(careItems,b)){
   const {stat}=careItems[b],pantry=shopSection==='food'&&stat!=='mood';
   if(a==='market'&&pantry){carePicks[stat]=b;shopNote=''}
@@ -482,10 +633,12 @@ function action(k,now=Date.now(),observe){
  if(a==='item'){const x=offerFor(gear.find(g=>g.id===b));if(x&&(!x.base||owned(x.base))){selected=x.id;go('item')}}
  if(a==='buy'){const g=gear.find(x=>x.id===b);if(page==='item'&&selected===b&&g&&!owned(b)&&(!g.base||owned(g.base))&&S.cash>=g.price){S.cash-=g.price;S.gear.push(b);S.spending.push({id:b,price:g.price,at:now});}}
  if(a==='resume'||a==='resume-clip'){from='channel';go('editor')}
+ const bill=City.advance(S,minuteBefore,now);
+ if(bill)rentNotice=bill.deferred?'Аренда: '+money(bill.deferred)+' в долг':'Оплачена аренда: −'+money(bill.paid);
  settle(now);
 }
 const B=(name,act,type='',g='',disabled=false)=>'<button class="btn '+type+'" data-act="'+act+'"'+(disabled?' disabled':'')+'>'+(g?ico(g,17):'')+name+'</button>';
-const panels=['settings','notices','income'],panelTrail=[];
+const panels=['settings','notices','income','housing','ladder'],panelTrail=[];
 const UIKEY='ys-interface-v1';
 let ui={large:false,quiet:false,sfx:false,music:false};
 let musicTrack=null,musicURL='',audioContext=null,musicHint='';
@@ -493,7 +646,7 @@ try{ui={...ui,...JSON.parse(localStorage.getItem(UIKEY))}}catch{}
 const setUI=k=>{ui[k]=!ui[k];try{localStorage.setItem(UIKEY,JSON.stringify(ui))}catch{}};
 const compactWallet=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:0});
 const walletLabels=()=>{const wallet=money(S.cash);return {wallet,short:wallet.length>7?'$'+compactWallet.format(S.cash):wallet}};
-const top=()=>{const {wallet,short}=walletLabels();return '<header class="top"><span class="short brand-only">'+ico('brand',32)+'<b class="brand-word">YoutuberSim</b></span><button aria-label="Доход и баланс: '+wallet+'" data-act="income" class="balance" title="Баланс: '+wallet+'">'+ico('cash')+'<span class="wallet-exact" aria-hidden="true">'+wallet+'</span><span class="wallet-compact" aria-hidden="true">'+short+'</span>'+'</button><button class="settings-btn bell-btn" aria-label="Уведомления" data-act="notices">'+ico('bell')+'</button><button class="settings-btn" aria-label="Настройки" data-act="settings">'+ico('settings')+'</button></header>'+(['studio','notices','setup','editor','jobs'].includes(page)?'':needsWarning());};
+const top=()=>{const {wallet,short}=walletLabels();return '<header class="top"><span class="short brand-only">'+ico('brand',32)+'<b class="brand-word">YoutuberSim</b></span><button aria-label="Доход и баланс: '+wallet+'" data-act="income" class="balance" title="Баланс: '+wallet+'">'+ico('cash')+'<span class="wallet-exact" aria-hidden="true">'+wallet+'</span><span class="wallet-compact" aria-hidden="true">'+short+'</span>'+'</button><button class="settings-btn bell-btn" aria-label="Уведомления"'+(hasBill()?' data-housing-alert':'')+' data-act="notices">'+ico('bell')+'</button><button class="settings-btn" aria-label="Настройки" data-act="settings">'+ico('settings')+'</button></header>'+homeBilling()+(['studio','notices','setup','editor','jobs'].includes(page)?'':needsWarning());};
 function urgentSupply(){
  const {food,water}=carePicks,first=S.needs.food<S.needs.water?food:water;
  return actionButton('care:'+first)||actionButton('care:'+water)||actionButton('care:'+food);
@@ -614,6 +767,9 @@ function wholeRoom(){
  // The scene and its sockets share one integer 360×180 grid. Purchased shells
  // replace their stock sprite, rather than drawing a stripe over it.
  return '<g class="room-layers">'+roomPositions.map(([k,x,y,w,h])=>{
+  const id=City.home(S).id;
+  if(k==='window'&&id!=='rent')return roomImage(k,x,y,w,h,roomParts[k])+roomImage('city-view',x,y,w,h,'city/'+id+'-view.png');
+  if(k==='wall'&&id==='loft')return roomImage(k,x,y,w,h,roomParts[k])+roomImage('city-lights',196,0,164,19,'city/loft-lights.png');
   if(k==='tower')return group('tower',owned('tower')?roomLayer('case-skin',x,y,k):roomImage(k,x,y,w,h,roomParts[k]));
   if(k==='crt')return group('pc',owned('pc')?roomLayer('pc',144,73,k):roomImage(k,x,y,w,h,roomParts[k]));
   if(k==='webcam'&&owned('pc'))return roomImage(k,178,66,w,h,roomParts[k]);
@@ -654,7 +810,7 @@ function studio(){
  return top()+'<main class="body studio-body ref-studio"><h1 class="sr-only">Студия</h1>'+
  '<section class="room-card" aria-label="Комната"><div class="pixel-scene">'+deskScene()+'</div><button class="room-hotspot" data-act="rig" aria-label="Текущее железо"><span class="sr-only">Открыть текущую сборку ПК</span></button></section>'+
  '<div class="studio-console"><section class="ref-play-actions" aria-label="Действия в студии">'+B('<span>'+(draft?'Продолжить запись':'Записать видео')+'</span>','new','white',draft?'draft':'video')+
- B('<span>'+(active?'Вернуться в эфир':'В эфир')+'</span>','setup','stream-btn','live')+'</section>'+dayPanel()+'</div>'+needsWarning()+
+ B('<span>'+(active?'Вернуться в эфир':'В эфир')+'</span>','setup','stream-btn','live')+'</section>'+dayPanel()+'</div>'+needsWarning()+homeEntrance()+
  '</main>'+nav();
 }
 // The same three vital signs in both views; this is the current save,
@@ -746,10 +902,10 @@ document.addEventListener('toggle',event=>{
  if(rect.bottom>edge||rect.top<4)row.scrollIntoView({block:'nearest',behavior:'instant'});
 },true);
 function notices(){
- const warning=needsWarning(),draft=S.draft;
- return headline('Уведомления','','notices-back')+warning+
+ const warning=needsWarning(),draft=S.draft,billing=homeHistory();
+ return headline('Уведомления','','notices-back')+warning+billing+
  (draft?'<div class="list">'+row(draft.mode==='short'?'Клип сохранён':'Черновик сохранён',themes[draft.topic].name,'resume','draft',null,'Открыть')+'</div>':'')+
- (!warning&&!draft?'<div class="notifications-empty">'+ico('bell',32)+'<strong>Пока тихо</strong><small>Здесь появятся предупреждения и черновики.</small></div>':'');
+ (!warning&&!draft&&!billing?'<div class="notifications-empty">'+ico('bell',32)+'<strong>Пока тихо</strong><small>Здесь появятся предупреждения и черновики.</small></div>':'');
 }
 function topicStatus(i){
  if(S.finale)return S.finale.topic===i?'Сезон пройден · +10% к охвату, +2 в эфире':'';
@@ -1049,7 +1205,7 @@ function channel(){
  const tabs=[['published','Видео',S.feed.length],['streams','Эфиры',S.streams.length,!S.draft&&S.streams.some(r=>!r.clipped)],['drafts','Черновики',0,!!S.draft]];
  return top()+'<main class="body ref-channel" data-theme="'+profile.banner+'">'+
   '<header class="creator-profile"><div class="creator-banner" data-scenery="'+profile.banner+'">'+
-  '<button type="button" class="profile-open" data-act="profile:edit" aria-label="Изменить оформление канала"><span>'+ico('draft')+'Изменить</span></button></div>'+
+  rankChip()+'<button type="button" class="profile-open" data-act="profile:edit" aria-label="Изменить оформление канала"><span>'+ico('draft')+'Изменить</span></button></div>'+
   '<div class="channel-head"><span class="creator-avatar">'+ico(profile.avatar)+'</span><h1 dir="auto">'+name+'</h1>'+
   B(S.draft?'Продолжить':'Снять','new','channel-create white',S.draft?'draft':'publish')+'</div>'+
   '<div class="channel-meters"><div class="metricgrid'+(stats.some(([v])=>v.length>5)?' stack-numbers':'')+'">'+
@@ -1287,7 +1443,7 @@ function income(){
  return headline('Монетизация','','income-back')+'<div class="wallet-stats">'+stats.map(([icon,value,title])=>'<div class="wallet-meter">'+ico(icon)+'<strong>'+value+'</strong><small>'+title+'</small></div>').join('')+'</div>'+
  '<section class="partner-panel"><h2>'+ico(active?'unlocked':'video')+(active?'Партнёрка активна':'Партнёрская программа')+'</h2>'+
  (active?'<p>Видео и эфиры приносят доход.</p>':target('followers','Подписчики',S.subs,30)+target('video','Видео и эфиры',done(),3))+
- '</section>';
+ '</section>'+homeEntrance();
 }
 const careNeedNames={food:'Сытость',water:'Вода',mood:'Настроение'};
 function careCaption(act){
@@ -1397,7 +1553,7 @@ function shop(){
  }).join('')+'</div>';
  const list=shopSection==='home'?'':shopSection==='food'?careStore(false):shopSection==='fun'?careStore(true)+'<h2 class="shop-kicker">Игровые диски</h2>'+discs:shopSection==='spent'
  ? '<div class="shop-total"><span>'+ico('receipt',16)+'Всего потрачено</span><strong>'+money(total)+'</strong></div>'+
- (spending.length?'<div class="list">'+spending.map(x=>{const g=gear.find(i=>i.id===x.id)||careGoods[x.id];const date=x.at===null?'Ранняя покупка':new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(x.at);
+ (spending.length?'<div class="list">'+spending.map(x=>{const g=gear.find(i=>i.id===x.id)||careGoods[x.id]||(Object.hasOwn(City.homes,x.id)?{name:x.id==='rent'?'Аренда':City.homes[x.id].name,icon:'key'}:null);const date=x.gameDay?'День '+num(x.gameDay):x.at===null?'Ранняя покупка':new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(x.at);
  return '<div class="row spend-row"><span class="leaf">'+ico(g?.icon||'shop',18)+'</span><span class="stretch"><strong>'+(g?.name||'Техника')+'</strong><small>'+date+'</small></span><span class="shop-price">−'+money(x.price)+'</span></div>';}).join('')+'</div>':'<div class="empty"><h2>Покупок пока нет</h2>'+B('К технике','shop-section:pc','ghost')+'</div>')
  : partsRack(rating);
  const current=['gear','pc'].includes(shopSection)?'pc':['food','fun','discs'].includes(shopSection)?'needs':'';
@@ -1425,7 +1581,7 @@ function equipment(){
   '<div class="bottom-actions">'+(owned(x.id)?'<div class="notice with-sprite">'+ico('unlocked')+'Диск в библиотеке</div>'+B('Посмотреть траты','shop-section:spent','ghost'):
    B('Купить за '+money(x.price),'buy:'+x.id,'white','cash',S.cash<x.price)+(S.cash<x.price?'<p class="subline" role="status" data-shortfall>Не хватает '+money(x.price-S.cash)+'</p>':''))+'</div>';
 }
-function content(){switch(page){case 'studio':return studio();case 'jobs':return jobs();case 'notices':return top()+'<main class="screen notices-screen">'+notices()+'</main>';case 'settings':return top()+'<main class="screen">'+settings()+'</main>';case 'channel':return channel();case 'editor':return top()+editor();case 'setup':return top()+liveSetup();case 'live':return top()+'<main class="screen rise">'+live()+'</main>';case 'detail':return top()+'<main class="screen rise">'+detail()+'</main>';case 'income':return top()+'<main class="screen income-screen">'+income()+'</main>';case 'shop':return shop();case 'item':return top()+'<main class="screen">'+equipment()+'</main>';case 'liveResult':return top()+'<main class="screen rise">'+headline('Эфир завершён',themes[recap.theme].name,'tab:studio')+(S.finale?.id===recap.id?seasonSummary():'')+nums([[recap.peak,'Пик'],['+'+recap.subs,'Подписчики'],['+'+money(recap.pay),'Доход']])+(recap.starter?'<div class="notice">Первый выход: +$18</div>':'')+resultNote(recap.theme)+'<div class="bottom-actions">'+(S.draft?'<p class="notice">Эфир сохранён в разделе «Канал → Эфиры». Сделай клип, когда закончишь черновик.</p>':B('Сделать клип','clip','ghost','live'))+B('В студию','tab:studio','white')+'</div></main>';default:return studio()}}
+function content(){switch(page){case 'housing':return top()+'<main class="screen city-screen city-homes">'+housing()+'</main>';case 'ladder':return top()+'<main class="screen city-screen city-ladder">'+ladder()+'</main>';case 'studio':return studio();case 'jobs':return jobs();case 'notices':return top()+'<main class="screen notices-screen">'+notices()+'</main>';case 'settings':return top()+'<main class="screen">'+settings()+'</main>';case 'channel':return channel();case 'editor':return top()+editor();case 'setup':return top()+liveSetup();case 'live':return top()+'<main class="screen rise">'+live()+'</main>';case 'detail':return top()+'<main class="screen rise">'+detail()+'</main>';case 'income':return top()+'<main class="screen income-screen">'+income()+'</main>';case 'shop':return shop();case 'item':return top()+'<main class="screen">'+equipment()+'</main>';case 'liveResult':return top()+'<main class="screen rise">'+headline('Эфир завершён',themes[recap.theme].name,'tab:studio')+(S.finale?.id===recap.id?seasonSummary():'')+nums([[recap.peak,'Пик'],['+'+recap.subs,'Подписчики'],['+'+money(recap.pay),'Доход']])+(recap.starter?'<div class="notice">Первый выход: +$18</div>':'')+resultNote(recap.theme)+'<div class="bottom-actions">'+(S.draft?'<p class="notice">Эфир сохранён в разделе «Канал → Эфиры». Сделай клип, когда закончишь черновик.</p>':B('Сделать клип','clip','ghost','live'))+B('В студию','tab:studio','white')+'</div></main>';default:return studio()}}
 const root=document.querySelector('#app');
 // Register each data URI once; a long feed only repeats short CSS variable names.
 for(const key of new Set([...coverArt.flat(),'window','blind','mountains','hanging-plant','city'])){
@@ -1477,6 +1633,11 @@ let openedShelf='pc';
 function focusAfter(k,last,prior,nav){
  let target;
  if(S.needs.over)target=actionButton(page==='restart'?'restart-cancel':'restart-confirm');
+ else if(k==='housing-back'&&page==='housing')target=actionButton('home-view:'+prior);
+ else if(k==='housing-back'&&last==='housing'&&page!=='housing')target=actionButton('housing');
+ else if(k==='ladder-back')target=actionButton('ladder');
+ else if(k.startsWith('home-')||k.startsWith('pay-rent:'))target=actionButton('housing-back');
+ else if(k.startsWith('rank-go:'))target=root.querySelector('.city-pages [data-step="'+prior+'"]:not(:disabled)')||root.querySelector('.city-pages button:not(:disabled)')||actionButton('rank:near');
  else if(nav)target=actionButton(k);
  else if(['go-format','record','go-cover','edit-back'].includes(k)||k.startsWith('take:'))target=root.querySelector('.edit-bay [aria-pressed="true"]');
  else if(k==='refill')target=urgentSupply()||actionButton('shop-showcase');
@@ -1495,15 +1656,16 @@ function focusAfter(k,last,prior,nav){
 // One receipt per *successful* action. Observe after settling older waves so an
 // unrelated payout cannot inflate a shift or get attributed to a purchase.
 function receiptSnapshot(k){
- if(!/^(job|care|buy|take|publish|premiere|finish|teaser|clip|react|special|start)(:|$)/.test(k))return null;
- return {state:S,workXP:S.workXP,creatorAwards:S.creatorAwards||0,cash:S.cash,subs:S.subs,minutes:S.needs.minutes,...currentReceiptNeeds(),
+ if(!/^(job|care|buy|home-buy|pay-rent|take|publish|premiere|finish|teaser|clip|react|special|start)(:|$)/.test(k))return null;
+ return {state:S,home:City.home(S).id,debt:City.home(S).debt,ledger:S.spending.length,workXP:S.workXP,creatorAwards:S.creatorAwards||0,cash:S.cash,subs:S.subs,minutes:S.needs.minutes,...currentReceiptNeeds(),
   gear:S.gear.length,power:power(),teaser:S.teaser,feed:S.feed.length,streams:S.streams.length,
   draft:!!S.draft,stage:S.draft?.stage,live:!!S.live,answers:S.live?.choices.length,online:S.live?liveAudience(S.live):0};
 }
 function currentReceiptNeeds(){const {food,water,mood}=S.needs;return {food,water,mood}}
 function receiptData(k,old){
  if(!old||S!==old.state||S.needs.over)return [];
- const [a,b]=k.split(':'),diff=S.cash-old.cash-(awardTotal(S.creatorAwards||0)-awardTotal(old.creatorAwards||0)),elapsed=S.needs.minutes-old.minutes,items=[];
+ const [a,b]=k.split(':'),rentPaid=S.needs.minutes>old.minutes?S.spending.slice(old.ledger).reduce((sum,p)=>sum+(p.id==='rent'?p.price:0),0):0;
+ const diff=S.cash+rentPaid-old.cash-(awardTotal(S.creatorAwards||0)-awardTotal(old.creatorAwards||0)),elapsed=S.needs.minutes-old.minutes,items=[];
  const token=(sprite,label,speech,kind='gain')=>{if(sprite)items.push({sprite,label,speech,kind})};
  const plus=(icon,n,label)=>{if(n>0)token(ico(icon),'+'+num(n),label+': плюс '+num(n))};
  const cash=()=>{if(diff)token(ico('cash'),(diff>0?'+':'−')+money(Math.abs(diff)),
@@ -1520,6 +1682,10 @@ function receiptData(k,old){
   if(gain>0)token(needIcon(key,S.needs[key]),'+'+gain,
    {water:'Вода',food:'Сытость',mood:'Настроение'}[key]+': плюс '+gain);
   cash();
+ }else if(a==='home-buy'&&old.home!==b&&City.home(S).id===b){
+  token(ico('key'),'Ключи','Покупка: '+City.homes[b].name);cash();
+ }else if(a==='pay-rent'&&old.debt>City.home(S).debt){
+  token(ico('key'),'Долг','Долг за аренду погашен','time');cash();
  }else if(a==='buy'&&S.gear.length>old.gear&&owned(b)){
   const g=gear.find(x=>x.id===b),up=power()-old.power;
   token(ico(g.icon),up?'+'+up:g.shop==='discs'?'Диск':'Есть',
@@ -1633,7 +1799,7 @@ function acknowledgeWave(before){
 
 // Compare the channel around a single committed transaction, before
 // settling any overdue waves. Never report a forecast or replay old totals.
-const growthSnapshot=()=>({state:S,subs:S.subs,views:allViews(),prizes:S.creatorAwards||0});
+const growthSnapshot=()=>({state:S,subs:S.subs,rank:City.board(S).rank,views:allViews(),prizes:S.creatorAwards||0});
 let growth=null,growthVoice,growthFrame=0;
 function clearGrowth(){
  if(!growth)return;
@@ -1654,7 +1820,7 @@ function locateGrowth(){
  const right=Math.floor(Math.min(safe.right,screen?screen.offsetLeft+screen.width:innerWidth))-8;
  const end=Math.floor(Math.min(safe.bottom,screen?screen.offsetTop+screen.height:innerHeight,dock?.top??Infinity))-9;
  const edge=Math.min(right,Math.floor(frame.right)-(frame.width>520?16:10));
- const rects=[...root.querySelectorAll('button,summary,input,select,textarea,a,label,.action-receipt,.top,h1,h2,.notice,.metricgrid,.ys-gauge,.studio-clock,.ys-ticket,.care-row,.outlook-line,main p,.creator-avatar,.creator-banner,.creator-tools,.profile-fields,.episode-cover .subject,.episode-cover strong,.serial,.dur,.career-header,.channel-head')].map(e=>e.getBoundingClientRect())
+ const rects=[...root.querySelectorAll('button,summary,input,select,textarea,a,label,.action-receipt,.top,h1,h2,.notice,.metricgrid,.ys-gauge,.studio-clock,.ys-ticket,.care-row,.outlook-line,main p,.creator-avatar,.creator-banner,.creator-tools,.profile-fields,.episode-cover .subject,.episode-cover strong,.serial,.dur,.career-header,.channel-head,.city-place,.city-racers,.city-summary,.city-check,.city-pages')].map(e=>e.getBoundingClientRect())
   .filter(r=>r.width&&r.height&&r.bottom>top&&r.top<end);
  const place=(x,y)=>{
   box.style.left=Math.round(x-safe.left)+'px';box.style.top=Math.round(y-safe.top)+'px';
@@ -1709,15 +1875,17 @@ function displayGrowth(){
   g.layer.setAttribute('aria-hidden','true');
   g.box=document.createElement('div');g.box.className='ys-growth';
   g.layer.append(g.box);document.body.append(g.layer);
+  moveGrowth();document.fonts?.ready?.then(moveGrowth);
  }
  const chip=(name,label,n)=>n?'<span class="growth-'+name+'">'+ico(name)+'<small>'+label+'</small><b>+'+num(n)+'</b></span>':'';
- g.box.innerHTML='<div class="growth-line">'+chip('followers','Подписчики',g.subs)+chip('views','Просмотры',g.views)+'</div>';
+ g.box.innerHTML='<div class="growth-line">'+chip('followers','Подписчики',g.subs)+chip('views','Просмотры',g.views)+(g.rank?'<span class="growth-position">'+ico('trophy')+'<small>Место</small><b>'+g.rank+'</b></span>':'')+'</div>';
  locateGrowth();
  // Batch live announcements too, without re-reading previously spoken gains.
  clearTimeout(g.speech);g.speech=setTimeout(()=>{
   const words=[];
   if(g.subs>g.readSubs)words.push('Подписчики: плюс '+num(g.subs-g.readSubs));
   if(g.views>g.readViews)words.push('Просмотры: плюс '+num(g.views-g.readViews));
+  if(g.rank&&g.rank!==g.readRank){g.readRank=g.rank;words.push('Новая позиция в игровом топе: '+g.rank)}
   growthVoice.textContent=words.join('. ');g.readSubs=g.subs;g.readViews=g.views;
  },150);
  clearTimeout(g.exit);g.exit=setTimeout(()=>{
@@ -1736,6 +1904,8 @@ function showGrowth(before){
  if(growth?.remove||hold&&growth?.layer)clearGrowth();
  const g=growth??={subs:0,views:0,readSubs:0,readViews:0};
  g.subs+=subs;g.views+=views;
+ const nowRank=City.board(S).rank;
+ if(nowRank<before.rank){g.rank=nowRank;markImpact(root.querySelector('.city-rank-link,.city-standing'),'gain')}
  if(!hold)displayGrowth();
 }
 
@@ -1823,9 +1993,110 @@ function showReceipt(items){
  receiptTimer=setTimeout(clearReceipt,2100);
 }
 
+// Event-bound motion. The renderer can run again for a delayed payout; the
+// actuation itself never lives in render(), so old purchases cannot replay.
+const reducedCityMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let cityFX=null;
+function stopCityFX(){
+ if(!cityFX)return;
+ cancelAnimationFrame(cityFX.frame);
+ cityFX.node.remove();cityFX=null;
+}
+const canMove=()=>!ui.quiet&&!reducedCityMotion?.matches&&!document.hidden;
+reducedCityMotion?.addEventListener?.('change',()=>{if(!canMove())stopCityFX()});
+function scatterPixels(target,kind){
+ if(!target||!canMove())return;
+ stopCityFX();
+ const dock=root.querySelector('.deck')?.getBoundingClientRect().top??innerHeight;
+ let frame=root.querySelector('.frame').getBoundingClientRect(),at=target.getBoundingClientRect();
+ const left=Math.round(Math.max(frame.left,0)),top=Math.max(0,Math.ceil(root.querySelector('.top')?.getBoundingClientRect().bottom||0));
+ const width=Math.round(Math.min(innerWidth,frame.right)-left),height=Math.round(Math.min(dock,innerHeight)-top);
+ if(height<30||width<80)return;
+ const node=document.createElement('canvas'),ctx=node.getContext('2d',{alpha:true});
+ if(!ctx)return;
+ node.className='city-spark';node.dataset.celebrate=kind;node.setAttribute('aria-hidden','true');
+ node.width=Math.ceil(width/2);node.height=Math.ceil(height/2);
+ Object.assign(node.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+ document.body.append(node);
+ const {width:w,height:h}=node;
+ const x=Math.min(w*.82,Math.max(w*.18,(at.left+at.width*(kind==='care'?.82:.5)-left)/2));
+ const y=Math.min(h*.88,Math.max(h*.18,(at.top+at.height*.66-top)/2));
+ const celebrate=kind==='home',snack=kind==='care',coin=kind==='level';
+ const span=Math.min(w*.48,celebrate?151:snack?66:109),duration=celebrate?1180:snack?670:840;
+ const colors=coin?['#ffe390','#f4ac58','#fff3bf']:['#ffbb50','#fff1ae','#ff7a64','#81d5db','#bfe983','#d593db'];
+ const shards=Array.from({length:celebrate?48:snack?14:coin?17:28},(_,index)=>{
+  const side=index%2?1:-1,phase=(index*17%41)/41;
+  return {x:x+side*span*(.03+phase*.21),dx:side*span*(.05+(index*7%29)/36),
+   dy:Math.min(h*.5,celebrate?88:snack?41:64)*(.25+.7*(index*11%31)/31),
+   lag:phase*.15,star:index%6===0,c:colors[index%colors.length]};
+ });
+ // Leave every control clear, including the newly enabled button or
+ // accessibility focus ring. A scroll immediately ends the effect.
+ const avoid=[...root.querySelectorAll('button, a, summary, input, h1, h2, .ys-gauge, .action-receipt, .notice, .city-bill, .care-values, .city-summary p, .career-rank strong, .part-spec, .market-title strong, [data-care-summary]:not([hidden])')].map(e=>{
+   if(e.matches('.market-title strong,[data-care-summary]')){
+    const words=document.createRange();words.selectNodeContents(e);return words.getBoundingClientRect();
+   }
+   return e.getBoundingClientRect();
+  })
+  .filter(r=>r.width&&r.height&&r.bottom>top&&r.top<top+height);
+ const start=performance.now();let then=-1;
+ const fx=cityFX={node,frame:0};
+ function draw(now){
+  if(cityFX!==fx)return;
+  const t=(now-start)/duration;
+  if(t>1||!canMove()||awardFx)return stopCityFX();
+  fx.frame=requestAnimationFrame(draw);
+  if(then>0&&now-then<24)return;
+  then=now;ctx.clearRect(0,0,w,h);
+  for(const a of shards){
+   const f=(t-a.lag)/.85;if(f<0||f>1)continue;
+   const ix=Math.round(a.x+a.dx*(1-(1-f)**2)),iy=Math.round(y-a.dy*3.1*f+f*f*(a.dy*3.35+h*.17));
+   ctx.globalAlpha=Math.min(1,(1-f)*3.3);ctx.fillStyle=a.c;
+   const size=f<.71?(snack?3:4):2;
+   if(a.star){
+    ctx.fillRect(ix-2,iy,5,1);ctx.fillRect(ix,iy-2,1,5);ctx.fillStyle='#fff6c0';ctx.fillRect(ix,iy,1,1);
+   }else{
+    const q=Math.floor((f+a.lag)*11)%4,l=q%2?size:1+(q===0),v=q%2?1+(q===1):size;
+    ctx.fillStyle='#683343';ctx.fillRect(ix,iy+1,l,v);ctx.fillStyle=a.c;ctx.fillRect(ix,iy,l,v);
+   }
+  }
+  for(const r of avoid)ctx.clearRect(Math.floor((r.left-left)/2)-2,Math.floor((r.top-top)/2)-2,Math.ceil(r.width/2)+5,Math.ceil(r.height/2)+5);
+ }
+ fx.frame=requestAnimationFrame(draw);
+}
+function acknowledgeCity(k,previous,items,committed,last){
+ const [action,b]=k.split(':'),get=sel=>root.querySelector(sel);
+ const paid=committed&&previous&&previous.state===S&&items.length;
+ // An earlier milestone cannot linger over the receipt of a later purchase.
+ if(awardFx&&paid&&(action==='home-buy'||action==='buy'||action==='care'&&careItems[b]?.price))stopAwardReveal();
+ if(!canMove()||document.hidden||S.needs.over)return;
+ if(paid&&action==='home-buy'){
+  scatterPixels(get('.city-summary .city-view'),'home');
+  get('.city-summary')?.classList.add('city-arrival');
+ }else if(paid&&action==='buy')scatterPixels(get('.fitted-crop')||get('.disc,.bottom-actions .notice'),'gear');
+ else if(paid&&action==='care'&&careItems[b]?.price)scatterPixels(get('[data-care-card="'+b+'"] .market-title'),'care');
+ else if(paid&&action==='job'&&workLevel()>workLevel(previous.workXP))scatterPixels(get('.career-rank'),'level');
+ const play=(el,keyframes,duration=210)=>el?.animate?.(keyframes,{duration,easing:'cubic-bezier(.18,.67,.26,1)'});
+ // Emphasise the selected object, not the whole layout. Focus/hit targets
+ // and long text never move, and moving between tabs has no artificial wait.
+ if(action==='tab'&&last!==page)play(get('.nav [aria-current=page] .item-icon'),[{transform:'translateY(3px)'},{transform:'translateY(-3px)'},{transform:'none'}],245);
+ if(['market','shelf','shop-section','work-mode','rank','rank-go','cover','format','topic','plan','moment','live-theme','react','prefs'].includes(action)){
+  const key=actionButton(k);
+  play(key?.querySelector('.item-icon,.toggle')||get('.city-racers,.market-title,.ys-budget,.episode-cover'),[{opacity:.64},{opacity:1}],160);
+ }
+ if(action==='home-view'||action==='housing-back'||(page!==last&&['housing','ladder','jobs','channel','shop','item','editor','setup'].includes(page))){
+  play(get('.city-view,.city-place,.career-rank,.creator-banner,.shop-exhibits,.part-detail,.cut-options,.headrow h1'),[{opacity:.63,transform:'translateY(4px)'},{opacity:1,transform:'none'}]);
+ }
+ if(paid&&action==='care'){
+  const stat=careItems[b].stat;
+  play(get('.ys-gauge[data-gauge="'+stat+'"] .item-icon'),[{transform:'scale(.88)'},{transform:'scale(1.13)'},{transform:'none'}],300);
+ }
+}
+
 root.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
- const k=b.dataset.act,last=page,prior=selected,nav=b.closest('nav');
+ const k=b.dataset.act,last=page,prior=b.dataset.step??viewingHome?.id??selected,nav=b.closest('nav');
+ stopCityFX();
  clearReceipt();storageNotice='';
  if(syncWindow()&&!k.startsWith('tab:')){render();if(!e.detail)focusAfter('',last,prior,false);return}
  if(page==='channel'&&(k==='profile:edit'||k==='profile:cancel')){
@@ -1843,7 +2114,19 @@ root.addEventListener('click',e=>{
  if(k==='shop-showcase')openedShelf=['food','fun','discs'].includes(shopSection)?'needs':['pc','gear'].includes(shopSection)?'pc':openedShelf;
  let old;
  const growthBefore=growthSnapshot();
- action(k,Date.now(),()=>{old=receiptSnapshot(k)});uiSound();const committed=save();
+ let snapshot;
+ const quoteBefore=viewingHome;
+ action(k,Date.now(),()=>{
+  old=receiptSnapshot(k);
+  if(/^(home-buy|pay-rent|care|buy):/.test(k))snapshot=JSON.stringify(S);
+ });
+ uiSound();
+ const committed=save();
+ // Never present a false purchase or leave a temporary high tier in memory
+ // on quota errors. A concurrent winning tab has already replaced S.
+ if(snapshot&&!committed&&old?.state===S&&snapshot!==JSON.stringify(S)){
+  S=JSON.parse(snapshot);viewingHome=quoteBefore;rentNotice=movedTo=shopNote='';
+ }
  const items=receiptData(k,old);
  if(items.length)workNote=shopNote='';
  if(page==='editor'&&['go-format','record','go-cover','edit-back','take'].includes(k.split(':')[0]))window.scrollTo(0,0);
@@ -1856,6 +2139,7 @@ root.addEventListener('click',e=>{
  // Cash stays in the wallet header; growth has a single visual and voice.
  showReceipt(/^(publish|premiere|finish)$/.test(k)?items.filter(t=>t.kind!=='gain'):items);
  acknowledgeAction(k,old,items);
+ acknowledgeCity(k,old,items,committed,last);
  if(committed)showGrowth(growthBefore);
  moveGrowth();
 });
@@ -1887,7 +2171,13 @@ function renderStats(){
   if(i===summary)d.querySelector('summary')?.focus({preventScroll:true});
  });
  if(musicFile)root.querySelector('[data-music-file]')?.focus({preventScroll:true});
- if(index>=0)controls()[index]?.focus({preventScroll:true});
+ if(index>=0){
+  // A royalty can replace "К работе" with "Отмена" in a purchase quote.
+  // Never put keyboard focus on a newly enabled purchase button.
+  const next=controls()[index];
+  const fallback=page==='housing'?actionButton('housing-back'):page==='ladder'?actionButton('rank:near'):null;
+  (next&&!next.disabled?next:fallback)?.focus({preventScroll:true});
+ }
  moveGrowth();
 }
 // A paid wave can arrive while a player is looking at a disabled Buy button.
@@ -1935,7 +2225,7 @@ function tick(){
   const before=S.creatorAwards||0;
   const committed=save();
   if(!settled&&(S.creatorAwards||0)===before)return;
-  if(['channel','detail','income','setup','liveResult'].includes(page)||
+  if(['channel','detail','income','setup','liveResult','housing','ladder'].includes(page)||
     (page==='editor'&&S.draft?.mode==='video'&&S.draft.stage!==2))renderStats();
   else{
    if(S.cash>cash)applyPayout(S.cash-cash);
@@ -1960,9 +2250,9 @@ if(window.addEventListener){
  window.addEventListener('online',()=>{prepareArt();if(!root.hasAttribute('data-art-posters'))loadPosters()});
  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refreshWindow()});
  window.addEventListener('pageshow',()=>{tick();syncMusic()});
- window.addEventListener('pagehide',()=>{clearGrowth();musicTrack?.pause()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGrowth();tick();syncMusic()});
- for(const target of [window,window.visualViewport])for(const event of ['scroll','resize'])target?.addEventListener(event,moveGrowth,{passive:true});
+ window.addEventListener('pagehide',()=>{stopCityFX();clearGrowth();musicTrack?.pause()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCityFX();clearGrowth()}tick();syncMusic()});
+ for(const target of [window,window.visualViewport])for(const event of ['scroll','resize'])target?.addEventListener(event,()=>{stopCityFX();moveGrowth()},{passive:true});
  root.addEventListener('toggle',moveGrowth,true);
  // A fixed deck must not hide a focused row in a long list.
  root.addEventListener('focusin',e=>{

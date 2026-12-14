@@ -27,15 +27,19 @@
   note.textContent='Не удалось загрузить игру. Проверь соединение и попробуй снова.';
  }
  // Load the critical styles in parallel without blocking the status or retry button.
- for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=ux15","reference-palette.css?v=gear26","cutroom.css?v=care-stream24","awards.css?v=caption29","market.css?v=growth33","work.css?v=growth33","channel-personal.css?v=growth33","growth.css?v=growth33"]){
+ for(const url of ["ui.css?v=studio23-buttons","studio-dock.css?v=ux15","reference-palette.css?v=gear26","cutroom.css?v=care-stream24","awards.css?v=caption29","market.css?v=growth33","work.css?v=growth33","channel-personal.css?v=growth33","growth.css?v=growth33","progression.css?v=city39"]){
   const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=url;sheet.media='print';styles++;
   sheet.onload=()=>{sheet.media='all';styles--;finish()};sheet.onerror=fail;
   document.head.append(sheet);
  }
  const script=document.createElement('script');
- script.src='game.js?v=growth33';
+ script.src='game.js?v=city39';
  script.onload=()=>{if(!app.querySelector('.frame'))return fail();game=true;finish()};
- script.onerror=fail;document.body.append(script);
+ script.onerror=fail;
+ const city=document.createElement('script');
+ city.src='city.js?v=city39';city.onerror=fail;
+ city.onload=()=>document.body.append(script);
+ document.body.append(city);
 })();
 </script>
 </body></html>
