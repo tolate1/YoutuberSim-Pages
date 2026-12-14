@@ -359,9 +359,9 @@ function publish(now,premiere=false){
  if(premiere)endSeason(x,d.topic,'video');
  selected=x.id;recap={first:b,published:true};shelf='published';go('detail');
 }
-function liveSources(topic){
+function liveSources(topic,announcedId=S.teaser){
  const videos=S.feed.filter(x=>x.topic===topic&&!x.used);
- const teaser=videos.find(x=>x.id===S.teaser);
+ const teaser=videos.find(x=>x.id===announcedId);
  const selected=teaser?[...videos.filter(x=>x!==teaser).slice(-1),teaser]:videos.slice(-2);
  return selected.map(x=>({title:x.title,n:Math.max(1,Math.floor(x.views/55))+(x===teaser?2:0),id:x.id}));
 }
@@ -469,19 +469,20 @@ function homeChoice(id){
   '<progress aria-label="Накоплено с учётом аренды" max="'+q.total+'" value="'+Math.min(S.cash,q.total)+'"></progress></button>';
 }
 function homeDeal(q){
- const h=City.homes[q.id],remaining=S.cash-q.total;
+ const h=City.homes[q.id],remaining=S.cash-q.total,adjusted=!!(q.credit||q.debt);
  const amount=(text,n,style='')=>'<div class="city-amount '+style+'"><span>'+text+'</span><b>'+n+'</b></div>';
  return '<section class="city-review" data-sale="'+q.id+'">'+
   '<div class="city-summary">'+districtImage(q.id)+'<h2>'+h.name+'</h2>'+
    '<p>'+(q.credit?'Прирост просмотров: +'+City.homes.flat.boost+'% → +'+h.boost+'% для новых роликов.':
-    'Без аренды. Новые ролики получат +'+h.boost+'% к просмотрам.')+'</p></div>'+
+    'Без аренды</p><p class="city-deadline">+'+h.boost+'% к просмотрам новых роликов')+'</p></div>'+
   '<div class="city-check">'+
-   amount('Цена',money(h.price))+(q.credit?amount('Зачёт квартиры','−'+money(q.credit),'city-credit'):'')+
+   (adjusted?amount('Цена',money(h.price)):'')+
+   (q.credit?amount('Зачёт квартиры','−'+money(q.credit),'city-credit'):'')+
    (q.debt?amount('Долг по аренде','+'+money(q.debt)):'')+
-   amount('К оплате',money(q.total),'city-total')+
-   (remaining<0?amount('Не хватает',money(-remaining),'city-low'):amount('Останется',money(remaining)))+
-   '<div class="city-cta">'+B('Купить за '+money(q.total),'home-buy:'+q.id,'white','key',remaining<0)+
-    (remaining<0?B('К работе','tab:jobs','ghost','courier'):B('Отмена','housing-back','ghost'))+
+   amount(adjusted?'К оплате':'Цена',money(q.total),'city-total')+
+   (remaining<0?(S.cash?amount('Не хватает',money(-remaining),'city-low'):'<p class="city-help">На балансе пока нет денег.</p>'):amount('Останется',money(remaining)))+
+   '<div class="city-cta">'+B('Купить','home-buy:'+q.id,remaining<0?'ghost':'white','key',remaining<0)+
+    (remaining<0?B('К работе','tab:jobs','white','courier'):B('Отмена','housing-back','ghost'))+
    '</div></div></section>';
 }
 function housing(){
@@ -891,6 +892,23 @@ function jobs(){
   '<section class="work-offers" aria-label="'+(orders?'Разовые заказы':'Рабочие смены')+'">'+
    needsWarning()+shifts.map(shift).join('')+'</section></main>'+nav();
 }
+// A channel disclosure should reveal its contents, not just its minus sign.
+// Only the player's action moves the viewport. A payout can rebuild open
+// panels, and must not collapse another panel or pull a reader down the page.
+const restoredFolds=new WeakSet();
+document.addEventListener('toggle',event=>{
+ const panel=event.target;
+ if(!panel.isConnected||!panel.matches?.('.creator-tools details[open]')||restoredFolds.delete(panel))return;
+ for(const other of root.querySelectorAll('.creator-tools details[open]'))if(other!==panel)other.open=false;
+ const edge=(root.querySelector('.deck')?.getBoundingClientRect().top??innerHeight)-8;
+ const shelf=panel.parentElement.getBoundingClientRect();
+ const rect=shelf.height<=edge-8?shelf:panel.getBoundingClientRect();
+ if(rect.top<8||rect.bottom>edge){
+  const shift=rect.top<8?rect.top-8:Math.min(rect.top-8,rect.bottom-edge);
+  window.scrollBy({top:shift,behavior:'instant'});
+ }
+ moveGrowth();
+},true);
 // Keep the opened terms, including the last row, above the fixed game dock.
 // Manual closing also enforces a single open card on older WebKit.
 document.addEventListener('toggle',event=>{
@@ -939,13 +957,26 @@ function uiSound(){
  }catch{}
 }
 function settings(){
- const row=(k,label,desc,g)=>'<button class="pref-row" role="switch" aria-checked="'+ui[k]+'" data-act="prefs:'+k+'">'+ico(g)+'<span class="pref-copy"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="toggle" aria-hidden="true"></span></button>';
- return headline('Настройки','Интерфейс и аудио','settings-back')+'<h2 class="settings-label">Изображение</h2><div class="pref-list">'+row('large','Крупный текст','Увеличивает подписи и кнопки','cover')+row('quiet','Меньше движения','Отключает анимации интерфейса','settings')+'</div><h2 class="settings-label">Аудио</h2><div class="pref-list">'+row('sfx','Звуки интерфейса','Тихий щелчок при нажатии','sound')+row('music','Музыка',musicHint||(musicTrack?'Трек загружен до закрытия игры':ui.music?'Выбери файл, чтобы начать':'Можно выбрать свой аудиофайл'),'music')+'<label class="music-file"><span class="music-pick">Выбрать аудиофайл</span><input type="file" accept="audio/*" data-music-file></label></div>';
+ const row=(k,label,desc,g)=>'<button class="pref-row" role="switch" aria-checked="'+ui[k]+'" data-act="prefs:'+k+'">'+ico(g)+'<span class="pref-copy"><strong>'+label+'</strong>'+(desc?'<small>'+desc+'</small>':'')+'</span><span class="toggle" aria-hidden="true"></span></button>';
+ return headline('Настройки','','settings-back')+'<h2 class="settings-label">Экран</h2><div class="pref-list">'+row('large','Крупный текст','','cover')+row('quiet','Меньше движения','','settings')+'</div><h2 class="settings-label">Аудио</h2><div class="pref-list">'+row('sfx','Звуки интерфейса','','sound')+row('music','Музыка',musicHint||(musicTrack?'Трек загружен до закрытия игры':ui.music?'Выбери трек ниже':''),'music')+'<label class="music-file"><span class="music-pick">Выбрать аудиофайл</span><input type="file" accept="audio/*" data-music-file></label></div>';
 }
 function graph(){
- if(S.events.length<2)return '';
- const max=Math.max(...S.events,1),xs=[0,...S.events], pts=xs.map((n,i)=>[i*300/(xs.length-1),60-n/max*49]), path=pts.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
- return '<svg class="chart" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="Рост подписчиков по выпускам"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#c7d6b8" stop-opacity=".24"/><stop offset="1" stop-opacity="0"/></linearGradient></defs><path stroke="#444a43" d="M0 20h300M0 40h300M0 60h300" opacity=".4"/><polygon fill="url(#fill)" points="0,63 '+path+' 300,63"/><polyline fill="none" stroke="#c8ddbd" stroke-width="2" points="'+path+'"/></svg>';
+ // Subscription events are cumulative, and saves only retain the latest
+ // twelve. Do not invent a zero before a retained window or flatten the
+ // first (and only) real release to an empty statistics panel.
+ const events=S.events;
+ if(!events.length)return '<p class="trend-empty">График появится после первого выпуска.</p>';
+ const series=events.length===1?[0,events[0]]:events;
+ const start=series[0],end=series[series.length-1],min=Math.min(...series),max=Math.max(...series);
+ const points=series.map((n,i)=>[Math.round(i*292/(series.length-1))+4,max===min?32:55-Math.round(46*(n-min)/(max-min))]);
+ const line=points.map(pair=>pair.join(',')).join(' '),y=points[points.length-1][1];
+ const label='Подписчики: '+num(start)+' → '+num(end);
+ return '<figure class="sub-trend"><figcaption>Подписчики <strong>'+num(start)+' → '+num(end)+'</strong></figcaption>'+
+  '<svg class="chart" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="'+label+'">'+
+  '<path stroke="#6b404f" d="M4 10h292M4 32h292M4 54h292" fill="none"/>'+
+  '<polygon fill="#c6d99b" fill-opacity=".08" points="4,62 '+line+' 296,62"/>'+
+  '<polyline fill="none" stroke="#c6d99b" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="'+line+'"/>'+
+  '<rect x="293" y="'+(y-3)+'" width="6" height="6" fill="#e1efb4"/></svg></figure>';
 }
 function seasonSummary(){
  const f=S.finale;
@@ -957,33 +988,29 @@ function seasonSummary(){
    String(f.minutes%60).padStart(2,'0')+' · Видео: '+f.videos+' · Эфиры: '+f.streams+'</p>':'')+
   '<p>Теперь в этой рубрике: +10% к охвату видео и +2 зрителя в эфире. Канал открыт для новых выпусков.</p></section>';
 }
-function goalStep(icon,label,hint,complete){
- return '<div class="goal-step">'+ico(icon)+'<span><strong>'+label+'</strong><small>'+hint+'</small></span>'+
-   (complete?'<span class="goal-check" aria-label="Готово">✓</span>':'')+'</div>';
+function goalStep(icon,label,hint,complete,current=false){
+ return '<div class="goal-step"'+(current?' aria-current="step"':'')+'>'+ico(icon)+'<span><strong>'+label+'</strong><small>'+hint+'</small></span>'+
+   (complete?'<span class="goal-check" role="img" aria-label="Готово">✓</span>':'')+'</div>';
 }
 function seasonCard(){
  const counts=themes.map((_,i)=>episodeCount(i)), best=Math.max(...counts), f=S.finale;
  const leader=themes[counts.indexOf(best)].name;
- const next=f?'Сезон пройден · '+themes[f.topic].name:
-  !done()?'Первый выпуск '+glance('cash','+$18','Награда за первый выпуск: 18 долларов','ys-plus'):
-  S.partnerAt===null?'<span class="ys-goal">Партнёрка <span class="season-path">'+
-   [['followers',S.subs,30,'Подписчики'],['video',done(),3,'Выпуски']].map(([icon,count,goal,label])=>{
-    const v=Math.min(count,goal);
-    return '<span style="--target:'+Math.floor(v*100/goal)+'%">'+glance(icon,v+'/'+goal,label+': '+v+' из '+goal)+'</span>';
-   }).join('')+'</span></span>':
-  best<3?'Рубрика · '+leader+' · '+best+'/3':
-  !hasSetup()?'Купи улучшение для студии':
-  S.live?.special?'Вернись в спецэфир':'Финал доступен · '+leader;
+ const first=!done(),paid=S.partnerAt!==null,gear=hasSetup(),series=best>=3;
+ const progress=['followers','video'].map((icon,i)=>{
+  const goal=i?3:30,v=Math.min(i?done():S.subs,goal),label=i?'Выпуски':'Подписчики';
+  return '<span style="--target:'+Math.floor(v*100/goal)+'%">'+glance(icon,v+'/'+goal,label+': '+v+' из '+goal)+'</span>';
+ }).join('');
+ const partner=paid?goalStep('followers','Партнёрка','Подключена',true):
+  '<div class="goal-step goal-progress"'+(first?'':' aria-current="step"')+'><strong>Партнёрка</strong><span class="season-path">'+progress+'</span></div>';
+ const start=first?'<div class="next-goal">Первый выпуск '+glance('cash','+$18','Награда за первый выпуск: 18 долларов','ys-plus')+'</div>':'';
+ const finale=S.live?.special?'Вернись в спецэфир':series?'Премьера или спецэфир: '+leader:'Премьера или спецэфир в рубрике';
  return '<details class="channel-more season"><summary>'+ico('unlocked')+(f?'Сезон пройден':'Цели сезона')+'</summary>'+
-  (f?'':'<div class="next-goal">'+next+'</div>')+
-  (f?seasonSummary():'<div class="season-steps"><h2>Первый сезон</h2>'+
-   (!done()?'<p>Начни в Студии с видео или эфира. За первый выпуск получишь $18.</p>':'')+
-   goalStep('followers','Партнёрка',S.partnerAt!==null?'Подключена':Math.min(S.subs,30)+'/30 подписчиков · '+Math.min(done(),3)+'/3 вып.',S.partnerAt!==null)+
-   goalStep('video','Рубрика',best?leader+' · '+Math.min(3,best)+'/3':'3 видео или эфира на одну тему',best>=3)+
-   goalStep('studio','Студия',hasSetup()?'Есть улучшение':'Купи деталь в «Магазин → ПК»',hasSetup())+
-   goalStep('live','Финал',best>=3?'Премьера или спецэфир: '+leader:'Премьера или спецэфир в рубрике',false)+
+  (f?seasonSummary():start+'<div class="season-steps" role="group" aria-label="Первый сезон">'+partner+
+   goalStep('video','Рубрика',best?leader+' · '+Math.min(3,best)+'/3':'3 видео или эфира на одну тему',series,paid&&!series)+
+   goalStep('studio','Студия',gear?'Есть улучшение':'Купи деталь в «Магазин → ПК»',gear,paid&&series&&!gear)+
+   goalStep('live',paid&&series&&gear?'Финал доступен':'Финал',finale,false,paid&&series&&gear)+
    '<p>Клипы не входят в число выпусков.</p>'+
-   (!hasSetup()&&done()?B('Подобрать технику','rig','ghost','studio'):'')+'</div>')+
+   (!gear&&!first?B('Подобрать технику','rig','ghost','studio'):'')+'</div>')+
   '</details>';
 }
 function streamArchive(){
@@ -1228,7 +1255,7 @@ function nextStep(topic,includeTime=true){
  if(S.finale)return '';
  const count=episodeCount(topic);
  if(S.live?.special)return 'Продолжи спецэфир в Студии.';
- if(count<3)return themes[topic].name+' · В рубрике '+count+'/3. Можно менять формат.';
+ if(count<3)return 'Рубрика «'+themes[topic].name+'» · '+count+'/3';
  if(S.partnerAt===null){
   const at=S.feed.reduce((t,x)=>Math.min(t,nextWave(x)),Infinity);
   return 'Партнёрка: '+S.subs+'/30 подп.'+
@@ -1287,7 +1314,7 @@ function editNavigate(a,b){
   else if(step==='cover'&&d.mode==='short'&&availableMoments(d).length>1)d.pane='moments';
  }
 }
-const cutEdge=()=>'<span class="cut-tick" aria-hidden="true">✓</span>';
+const cutEdge=()=>'<span class="cut-tick" aria-hidden="true"></span>';
 function cutButton(key,caption,secondary=false){
  return '<button class="cut-next'+(secondary?' is-alt':'')+'" data-act="'+key+'">'+caption+(!secondary?ico('back'):'')+'</button>';
 }
@@ -1409,27 +1436,32 @@ function responseChoice(r,type,label){
  const chips=(views?glance('views','+'+views,'Прогноз онлайна: +'+views):'')+
   (subs?glance('followers','+'+subs,'Подписчики в конце эфира: +'+subs,'ys-plus'):'')+
   (pay?glance('cash','+'+money(pay),'В конце эфира: +'+money(pay),'ys-plus'):'');
- return B('<span>'+label+'</span><span class="ys-returns">'+chips+'</span>','react:'+type,'ys-react'+(type==='risk'?' white':''));
+ return B('<span>'+label+'</span><span class="ys-returns">'+chips+'</span>','react:'+type,'ys-react');
 }
 function live(){
  const r=S.live,t=themes[r?.theme??S.theme];if(!r)return liveSetup();
  const n=r.choices.length, online=liveAudience(r), summary=liveSummary(r,online);
  return headline(r.special?'Спецэфир':'Эфир',t.name,'exit')+camera('LIVE',viewers(online))+
   '<div data-live-summary class="'+(summary?'notice':'')+'">'+summary+'</div>'+
-  (n<r.max?'<div class="block"><h2 class="with-sprite">'+ico('chat')+'Чат</h2><p class="chat">'+t.ask[n%2]+'</p><div class="bottom-actions">'+responseChoice(r,'risk',t.choices[0])+responseChoice(r,'steady',t.choices[1])+'</div></div>':'<p class="series-note" data-live-reward>За эфир: +'+money(liveReward(r).pay)+' · +'+liveReward(r).subs+' подп.</p><div class="bottom-actions">'+B('Завершить эфир','finish','white')+'</div>');
+  (n<r.max?'<div class="block live-choices"><h2 class="with-sprite">'+ico('chat')+'Чат<span class="live-round">'+(n+1)+' / '+r.max+'</span></h2><p class="chat">'+t.ask[n%2]+'</p><div class="bottom-actions">'+responseChoice(r,'risk',t.choices[0])+responseChoice(r,'steady',t.choices[1])+'</div></div>':'<p class="series-note" data-live-reward>За эфир: +'+money(liveReward(r).pay)+' · +'+liveReward(r).subs+' подп.</p><div class="bottom-actions">'+B('Завершить эфир','finish','white')+'</div>');
 }
 function teaserChoice(x){
  if(x.used)return '';
  const active=x.id===S.teaser,other=S.feed.find(p=>p.id===S.teaser);
- const hint=active?'Анонс активен':other?'Заменит анонс «'+other.title+'»':'К эфиру «'+themes[x.topic].name+'»';
- return '<div class="block"><p class="subline" role="status">'+hint+
-  ' '+glance('views','+2','Два зрителя до поправки на настроение','ys-plus')+' до учёта настроения</p>'+
+ const hint=active?'Анонс активен':other?'Заменит анонс «'+other.title+'»':'Эфир «'+themes[x.topic].name+'»';
+ // Show the actual projected opening audience, including mood and older
+ // episodes displaced by the announced video. A fixed +2 can be misleading.
+ const start=liveAudience({theme:x.topic,origin:liveSources(x.topic,x.id),choices:[]});
+ const benefit=glance('views',num(start),'На старте: '+viewers(start),'ys-plus');
+ return '<div class="block teaser-prompt">'+
+  '<p class="subline" role="status">'+hint+'<span>На старте '+benefit+'</span></p>'+
   B(active?'Снять анонс':'Анонсировать эфир','teaser:'+x.id,'ghost','live')+'</div>';
 }
 function detail(){
  const x=S.feed.find(x=>x.id===selected);if(!x)return channel();
  return headline(x.title,x.mode==='short'?'Клип':'Видео','tab:channel')+(S.finale?.id===x.id?seasonSummary():'')+cover(x)+nums([[num(x.views),'Просмотры'],['+'+Math.floor(x.views*x.conv),'Подписчики'],[money(x.earned),'Доход']])+
- (recap?.first?'<div class="notice">Первый выход: +$18</div>':'')+'<p class="subline">'+(x.waves<3?'Волна '+(x.waves+1)+'/3 '+waveTimer(nextWave(x)):'Все три волны просмотров завершены.')+'</p>'+
+ '<p class="release-flow">'+(recap?.first?'<strong>Дебют +$18</strong>':'')+
+  '<span>'+(x.waves<3?'Волна '+(x.waves+1)+'/3 '+waveTimer(nextWave(x)):'Все волны завершены')+'</span></p>'+
   (x.repeated?'<p class="cover-effect">Повтор темы и формата: −16% к охвату.</p>':'')+
   (x.mode==='video'?resultNote(x.topic,false):'')+teaserChoice(x)+
   '<div class="bottom-actions">'+B('К каналу','tab:channel','white')+'</div>';
@@ -1461,7 +1493,7 @@ function careRail(stat){
    ico(item.icon)+'<span>'+money(item.price)+'</span></button>';
  }).join('')+'</div>';
 }
-function careCard(action){
+function careCard(action,shared=false){
  const {mins,stats}=outcome(action),current=currentStats(),keys=['food','water','mood'];
  const {price,name,icon,stat,verb}=careItems[action],caption=careCaption(action);
  const rail=stat!=='mood',full=S.needs[stat]===100;
@@ -1472,18 +1504,23 @@ function careCard(action){
   const signed=(delta>0?'+':'−')+Math.abs(delta),title=careNeedNames[key]+': '+signed+', станет '+stats[i]+'%';
   return '<span data-care-effect="'+key+'" class="'+(delta>0?'care-gain':'care-spend')+'">'+glance(needIcon(key,stats[i]),signed,title,stats[i]<=25&&i<2?'ys-low':'')+'</span>';
  }).join('');
- const clock=mins%60?mins+' мин':mins/60+' ч',cost=glance('clock',clock,'Длительность: '+mins+' мин','ys-clock');
+ const clock=mins%60?mins+' м<span class="clock-tail">ин</span>':mins/60+' ч';
+ const cost=glance('clock','<span>'+clock+'</span>','Длительность: '+mins+' мин','ys-clock');
  return '<article class="ys-ticket market-card '+(rail?'market-tray':'market-fun')+'" data-care-card="'+action+'" data-market-stat="'+stat+'">'+
   (rail?careRail(stat):'<span class="leaf">'+ico(icon)+'</span>')+
   '<div class="market-title" id="preview-'+(rail?stat:action)+'" aria-live="polite"><strong>'+(careItems[action].short||name)+'</strong>'+
-   '<span data-care-summary id="state-'+action+'" '+(caption?'':'hidden')+'>'+caption+'</span></div>'+
+   '<span data-care-summary id="state-'+action+'" '+(shared?'class="sr-only" ':'')+(caption?'':'hidden')+'>'+caption+'</span></div>'+
   B(label+(price?' · '+money(price):''),'care:'+action,'','',!!caption).replace('<button ','<button aria-describedby="state-'+action+' cost-'+action+'" ')+
   '<div class="care-values" id="cost-'+action+'">'+(full?'':cost+gains)+'</div></article>';
 }
 function careStore(leisure){
  const gauges='<p class="shop-needs ys-gauges">'+currentGauges()+'</p>';
  const picks=leisure?careShelf('mood'):[carePicks.food,carePicks.water];
- return gauges+'<div class="market-grid '+(leisure?'market-leisure':'market-pantry')+'">'+picks.map(careCard).join('')+'</div>';
+ // Identical inactive choices share a visible reason. Screen readers keep
+ // an explanation on each control and distinct costs stay on their own row.
+ const full=leisure&&S.needs.mood===100;
+ const note=full?'<p class="market-shared" role="status">Отличное настроение</p>':'';
+ return gauges+note+'<div class="market-grid '+(leisure?'market-leisure':'market-pantry')+'">'+picks.map(p=>careCard(p,full)).join('')+'</div>';
 }
 // One card per physical slot. The next tier takes the same position after a
 // purchase; the stable slot key also restores keyboard focus after Back.
@@ -1503,8 +1540,10 @@ const setEffects={
 const slotNames={motherboard:'Мат. плата',ram:'ОЗУ',mic:'Микрофон',pc:'Монтажный ПК',display:'Второй экран',psu:'Блок питания'};
 function partTile(slot,rating){
  const x=offerFor(slot),installed=owned(x.id),canPay=S.cash>=x.price;
- const tag=installed?'<span class="installed">Стоит</span>':money(x.price);
- const gap=!installed&&!canPay?'<small class="shop-gap" data-sku="'+x.id+'">Не хватает '+money(x.price-S.cash)+'</small>':'';
+ const tag=installed?'<span class="installed">Куплено</span>':ico('cash')+money(x.price);
+ // Read each amount once. Exact shortfalls remain on the detailed quote and
+ // in the button's accessible name, including during delayed payouts.
+ const gap=!installed?'<small class="shop-gap sr-only" data-sku="'+x.id+'">'+(canPay?'Можно купить':'Не хватает '+money(x.price-S.cash))+'</small>':'';
  let effect=x.power?glance('tower',installed?'+'+x.power:rating+' → '+(rating+x.power),installed?'Установлено, мощность +'+x.power:'Мощность ПК: '+rating+' → '+(rating+x.power)):glance(...setEffects[slot.id]);
  if(x.base)effect+=glance('views','+2%','Просмотры видео +2%','ys-plus');
  else if(x.power&&reachesEditing(x))effect+=glance('unlocked',editReady()?'Монтаж':'Ур. '+editLevel(),editReady()?'Откроет монтаж на заказ':'Монтаж на заказ с уровня '+editLevel(),'ys-plus');
@@ -1547,7 +1586,7 @@ function shop(){
  const rating=power();
  const discs='<div class="list">'+gear.filter(g=>g.shop==='discs').map(g=>{
   const shortfall=g.price-S.cash,installed=owned(g.id);
-  const gap=!installed&&shortfall>0?'<span class="shop-gap">Не хватает '+money(shortfall)+'</span>':'';
+  const gap=!installed&&shortfall>0?'<span class="shop-gap"'+(S.cash?'':' hidden')+'>Не хватает '+money(shortfall)+'</span>':'';
   return row(g.name,glance('tower','ПК '+Math.min(5,rating)+'/5','Для запуска нужно 5 мощности ПК')+' · Новая тема'+gap,
    'item:'+g.id,g.icon,null,installed?'<span class="installed">В библиотеке</span>':money(g.price));
  }).join('')+'</div>';
@@ -1581,7 +1620,7 @@ function equipment(){
   '<div class="bottom-actions">'+(owned(x.id)?'<div class="notice with-sprite">'+ico('unlocked')+'Диск в библиотеке</div>'+B('Посмотреть траты','shop-section:spent','ghost'):
    B('Купить за '+money(x.price),'buy:'+x.id,'white','cash',S.cash<x.price)+(S.cash<x.price?'<p class="subline" role="status" data-shortfall>Не хватает '+money(x.price-S.cash)+'</p>':''))+'</div>';
 }
-function content(){switch(page){case 'housing':return top()+'<main class="screen city-screen city-homes">'+housing()+'</main>';case 'ladder':return top()+'<main class="screen city-screen city-ladder">'+ladder()+'</main>';case 'studio':return studio();case 'jobs':return jobs();case 'notices':return top()+'<main class="screen notices-screen">'+notices()+'</main>';case 'settings':return top()+'<main class="screen">'+settings()+'</main>';case 'channel':return channel();case 'editor':return top()+editor();case 'setup':return top()+liveSetup();case 'live':return top()+'<main class="screen rise">'+live()+'</main>';case 'detail':return top()+'<main class="screen rise">'+detail()+'</main>';case 'income':return top()+'<main class="screen income-screen">'+income()+'</main>';case 'shop':return shop();case 'item':return top()+'<main class="screen">'+equipment()+'</main>';case 'liveResult':return top()+'<main class="screen rise">'+headline('Эфир завершён',themes[recap.theme].name,'tab:studio')+(S.finale?.id===recap.id?seasonSummary():'')+nums([[recap.peak,'Пик'],['+'+recap.subs,'Подписчики'],['+'+money(recap.pay),'Доход']])+(recap.starter?'<div class="notice">Первый выход: +$18</div>':'')+resultNote(recap.theme)+'<div class="bottom-actions">'+(S.draft?'<p class="notice">Эфир сохранён в разделе «Канал → Эфиры». Сделай клип, когда закончишь черновик.</p>':B('Сделать клип','clip','ghost','live'))+B('В студию','tab:studio','white')+'</div></main>';default:return studio()}}
+function content(){switch(page){case 'housing':return top()+'<main class="screen city-screen city-homes">'+housing()+'</main>';case 'ladder':return top()+'<main class="screen city-screen city-ladder">'+ladder()+'</main>';case 'studio':return studio();case 'jobs':return jobs();case 'notices':return top()+'<main class="screen notices-screen">'+notices()+'</main>';case 'settings':return top()+'<main class="screen preferences">'+settings()+'</main>';case 'channel':return channel();case 'editor':return top()+editor();case 'setup':return top()+liveSetup();case 'live':return top()+'<main class="screen rise live-screen">'+live()+'</main>';case 'detail':return top()+'<main class="screen rise release-screen">'+detail()+'</main>';case 'income':return top()+'<main class="screen income-screen">'+income()+'</main>';case 'shop':return shop();case 'item':return top()+'<main class="screen">'+equipment()+'</main>';case 'liveResult':return top()+'<main class="screen rise stream-recap">'+headline('Эфир завершён',themes[recap.theme].name,'tab:studio')+(S.finale?.id===recap.id?seasonSummary():'')+nums([[recap.peak,'Пик'],['+'+recap.subs,'Подписчики'],['+'+money(recap.pay),'Доход']])+(recap.starter?'<div class="notice">Первый выход: +$18</div>':'')+resultNote(recap.theme)+'<div class="bottom-actions">'+(S.draft?'<p class="notice">Эфир сохранён в разделе «Канал → Эфиры». Сделай клип, когда закончишь черновик.</p>':B('Сделать клип','clip','ghost','live'))+B('В студию','tab:studio','white')+'</div></main>';default:return studio()}}
 const root=document.querySelector('#app');
 // Register each data URI once; a long feed only repeats short CSS variable names.
 for(const key of new Set([...coverArt.flat(),'window','blind','mountains','hanging-plant','city'])){
@@ -1820,7 +1859,7 @@ function locateGrowth(){
  const right=Math.floor(Math.min(safe.right,screen?screen.offsetLeft+screen.width:innerWidth))-8;
  const end=Math.floor(Math.min(safe.bottom,screen?screen.offsetTop+screen.height:innerHeight,dock?.top??Infinity))-9;
  const edge=Math.min(right,Math.floor(frame.right)-(frame.width>520?16:10));
- const rects=[...root.querySelectorAll('button,summary,input,select,textarea,a,label,.action-receipt,.top,h1,h2,.notice,.metricgrid,.ys-gauge,.studio-clock,.ys-ticket,.care-row,.outlook-line,main p,.creator-avatar,.creator-banner,.creator-tools,.profile-fields,.episode-cover .subject,.episode-cover strong,.serial,.dur,.career-header,.channel-head,.city-place,.city-racers,.city-summary,.city-check,.city-pages')].map(e=>e.getBoundingClientRect())
+ const rects=[...root.querySelectorAll('button,summary,input,select,textarea,a,label,.release-screen>.cover,.action-receipt,.top,h1,h2,.notice,.metricgrid,.ys-gauge,.studio-clock,.ys-ticket,.care-row,.outlook-line,main p,.creator-avatar,.creator-banner,.creator-tools,.profile-fields,.episode-cover .subject,.episode-cover strong,.serial,.dur,.career-header,.channel-head,.city-place,.city-racers,.city-summary,.city-check,.city-pages')].map(e=>e.getBoundingClientRect())
   .filter(r=>r.width&&r.height&&r.bottom>top&&r.top<end);
  const place=(x,y)=>{
   box.style.left=Math.round(x-safe.left)+'px';box.style.top=Math.round(y-safe.top)+'px';
@@ -2167,6 +2206,7 @@ function renderStats(){
  const index=act?controls().indexOf(active):-1;
  render();
  root.querySelectorAll('.channel-more,.award-collection').forEach((d,i)=>{
+  if(expanded[i])restoredFolds.add(d);
   d.open=!!expanded[i];
   if(i===summary)d.querySelector('summary')?.focus({preventScroll:true});
  });
@@ -2204,7 +2244,7 @@ function applyPayout(amount){
  for(const gap of root.querySelectorAll('.shop-gap')){
   const id=gap.dataset.sku||gap.closest('button').dataset.act.split(':')[1];
   const item=gear.find(g=>g.id===id);
-  if(item){gap.textContent=item.price>S.cash?'Не хватает '+money(item.price-S.cash):'Можно купить';gap.closest('.part-tile')?.classList.toggle('is-ready',item.price<=S.cash)}
+  if(item){gap.hidden=false;gap.textContent=item.price>S.cash?'Не хватает '+money(item.price-S.cash):'Можно купить';gap.closest('.part-tile')?.classList.toggle('is-ready',item.price<=S.cash)}
  }
  for(const button of root.querySelectorAll('button[data-act^="care:"]')){
   const act=button.dataset.act.split(':')[1];
@@ -2270,7 +2310,11 @@ if(window.addEventListener){
    const entries=[...editShelf.querySelectorAll('button:not(:disabled)')],index=entries.indexOf(focused);
    if(index<0)return;
    e.preventDefault();
-   const step=editShelf.matches('.cut-shelf')&&['ArrowUp','ArrowDown'].includes(e.key)?2:1;
+   // Short landscape uses a single horizontal shelf. Re-measure after
+   // rotation rather than letting an old hard-coded stride skip a topic.
+   const rows=editShelf.matches('.cut-shelf')&&['ArrowUp','ArrowDown'].includes(e.key);
+   const secondRow=rows?entries.findIndex(item=>item.offsetTop!==entries[0].offsetTop):-1;
+   const step=secondRow>0?secondRow:1;
    const shift=['ArrowLeft','ArrowUp'].includes(e.key)?-step:step;
    entries[e.key==='Home'?0:e.key==='End'?entries.length-1:(index+entries.length+shift)%entries.length].focus();
    return;

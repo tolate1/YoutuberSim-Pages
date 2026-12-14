@@ -1,0 +1,445 @@
+/* Quiet UI pass. The original studio scene, shop doors, sprites, palette,
+   dock and price calculations are shared with the previous release. */
+
+/* Make the affordance follow the wallet. No repeated wall of shortfalls. */
+#app .part-tile {
+  background:#392531;
+  border-color:#55333f;
+  box-shadow:inset 0 2px #4c303d,inset 0 -3px #241623;
+}
+#app .part-tile.part-pro {border-color:#64605d}
+#app .part-face {
+  background:none;
+  border:0;
+  box-shadow:none;
+  width:32px;
+  min-height:32px;
+}
+#app .part-price {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:4px;
+  color:#edc1ae;
+  font-variant-numeric:tabular-nums;
+}
+#app .part-price .item-icon {display:none;width:24px;height:24px}
+#app .part-tile.is-ready {
+  border-color:#99695f;
+  box-shadow:inset 0 2px #704550,inset 0 -3px #251723;
+}
+#app .is-ready .part-price {color:#d8e69f}
+#app .is-ready .part-price .item-icon {display:block}
+#app .part-price .shop-gap.sr-only {
+  margin:-1px;
+  white-space:nowrap;
+  clip-path:inset(50%);
+}
+#app .part-price .installed {color:#c3d891}
+#app .part-tile:is(:hover,:focus-visible) {
+  border-color:#ffba94;
+  background:#4d2e3e;
+}
+#app .part-tile:active {box-shadow:inset 0 3px #251723}
+#app .market-shared {
+  color:#d5e59d;
+  font-size:15px;
+  line-height:1.2;
+  margin:0 0 8px;
+}
+#app .market-title [data-care-summary].sr-only {margin:-1px;clip-path:inset(50%)}
+#app .city-total:first-child {padding-top:0;border-top:none}
+#app .city-total:first-child b {color:#ffcb84}
+@media(min-height:660px) and (min-width:360px) {
+  #app .gear-rack {gap:10px}
+  #app .part-tile {padding:10px 12px 12px;row-gap:6px}
+}
+@media(min-width:900px) and (min-height:600px) {
+  #app .shop-screen:has(.gear-rack) {width:100%;max-width:852px}
+  #app .part-tile {padding:14px 12px 16px;row-gap:8px}
+  #app .gear-rack {gap:14px}
+  #app .part-tile strong,#app .part-price {font-size:19px}
+  #app .part-effects .ys-chip {font-size:15px}
+  #app .part-effects .ys-chip .item-icon {width:20px;height:20px}
+}
+
+/* Full rows remain tappable switches. A stepped rail and two-tone handle
+   distinguish their state both by color and by position. */
+#app .pref-row .toggle {
+  width:44px;
+  height:24px;
+  background:#261923;
+  border:0;
+  border-radius:0;
+  box-shadow:inset 0 2px #1d121e,inset 0 -2px #6d434f;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+#app .pref-row .toggle:before {
+  width:16px;
+  height:16px;
+  left:4px;
+  top:4px;
+  border-radius:0;
+  background:#bf948d;
+  box-shadow:inset 0 2px #f4ccb0,inset 0 -3px #875761;
+}
+#app .pref-row[aria-checked=true] .toggle {
+  background:#e99179;
+  box-shadow:inset 0 2px #ffbd97,inset 0 -2px #a65254;
+}
+#app .pref-row[aria-checked=true] .toggle:before {
+  left:24px;
+  background:#ffe5bd;
+  box-shadow:inset 0 2px #fff3d4,inset 0 -3px #c78469;
+}
+#app .pref-row:hover,#app .pref-row:focus-visible {background:#4b2e3d}
+#app .pref-row:active {background:#271924}
+#app .pref-row strong {font-size:17px}
+#app.big-ui .pref-row strong {font-size:19px}
+#app .shop-gap[hidden] {display:none}
+#app .preferences .music-pick {width:100%;text-align:center}
+@media(min-width:540px) and (max-height:510px) {
+  #app .screen.preferences {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:4px 10px;
+    padding:4px 12px 8px;
+  }
+  #app .preferences .headrow {grid-column:1/-1;margin:0}
+  #app .preferences .headrow h1 {font-size:22px}
+  #app .preferences .settings-label {grid-row:2;padding:1px 0}
+  #app .preferences .pref-row {min-height:48px;padding:6px;gap:7px}
+  #app .preferences .pref-row strong {font-size:16px}
+  #app.big-ui .preferences .pref-row strong {font-size:18px}
+  #app .preferences .music-file {padding:5px}
+}
+@media(min-width:540px) and (max-height:380px) {
+  #app .market-shared {margin-top:5px;margin-bottom:1px}
+}
+
+/* Match topic, cover, format and take selection. One recognizable check,
+   in addition to the pressed card's outline and accessible state. */
+#app .cut-tile .cut-tick,
+#app .cut-option .cut-point,
+#app .shoot-mode i {
+  display:block;
+  flex:none;
+  width:16px;
+  height:16px;
+  padding:0;
+  background:none;
+  border:none;
+  box-shadow:none;
+  position:relative;
+  margin:0;
+  justify-self:end;
+}
+#app .cut-tile .cut-tick {
+  position:absolute;
+  right:8px;
+  top:8px;
+  width:20px;
+  height:20px;
+}
+#app .cut-tile[aria-pressed=true] .cut-tick,
+#app .cut-option[aria-pressed=true] .cut-point,
+#app .shoot-card[aria-pressed=true] .shoot-mode i {
+  background:#ffa88c;
+  box-shadow:inset 0 2px #ffd0a8,inset 0 -2px #a45256;
+  border:none;
+}
+#app .cut-tick:after,
+#app .cut-option[aria-pressed=true] .cut-point:after,
+#app .shoot-card[aria-pressed=true] .shoot-mode i:after {
+  content:"";
+  position:absolute;
+  left:50%;top:50%;
+  width:12px;
+  height:8px;
+  margin:-4px 0 0 -6px;
+  background:#2b1822;
+  clip-path:polygon(0 25%,16.67% 25%,16.67% 50%,33.33% 50%,33.33% 75%,50% 75%,50% 50%,66.67% 50%,66.67% 25%,83.33% 25%,83.33% 0,100% 0,100% 50%,83.33% 50%,83.33% 75%,66.67% 75%,66.67% 100%,16.67% 100%,16.67% 75%,0 75%);
+}
+#app .cut-option {grid-template-columns:26px minmax(0,1fr) auto 16px}
+#app .cut-option[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--cut-accent)}
+#app .cut-next:not(.is-alt) {box-shadow:inset 0 2px #ffc199,inset 0 -3px #a95150}
+#app .edit-bay button:active {box-shadow:inset 0 3px #341c2c}
+@media(hover:hover) {
+  #app .edit-bay :is(.cut-tile,.cut-option,.shoot-card):not([aria-pressed=true]):hover {
+    border-color:#ffa98a;background:#492c3b;
+  }
+}
+@media(min-height:660px) {
+  #app .edit-bay:is([data-cut=topics],[data-cut=stream]) {grid-template-columns:minmax(0,1fr);max-width:680px}
+  #app .cut-shelf {gap:10px}
+  #app .cut-shelf .cut-tile {align-content:start;grid-template-rows:auto auto 1fr}
+  #app .cut-shelf .cut-poster {width:100%;aspect-ratio:8 / 5;max-height:160px}
+  #app .cut-shelf .cut-tile strong {padding-block:5px}
+  #app .cut-shelf .cut-tile small {padding-top:0}
+  #app .cut-scene .cut-poster {height:clamp(98px,calc(46vh - 211px),202px)}
+  #app .cut-scene:has(+ .shoot-budget button,+ .shoot-budget [role=alert]) .cut-poster {height:88px}
+  #app .edit-bay:not([data-cut=take]) .cut-controls {gap:12px}
+  #app .cut-options {gap:8px}
+  #app .cut-option {padding:10px}
+  #app .cut-next {min-height:50px}
+}
+@media(min-height:760px) and (min-width:355px) {
+  #app .cut-shelf .cut-tile {padding:7px;gap:4px}
+  #app .cut-shelf .cut-tile[aria-pressed=true] {padding:6px}
+  #app .cut-shelf .cut-tile strong {font-size:18px}
+  #app .cut-head {padding-bottom:12px}
+  #app .cut-option {min-height:68px;padding-inline:12px}
+  #app .shoot-card {padding:10px;gap:9px}
+}
+@media(min-width:650px) and (min-height:600px) {
+  #app .edit-bay {padding-top:32px;--cut-gap:20px}
+  #app .cut-head {margin-bottom:4px}
+  #app .cut-shelf {gap:14px}
+}
+@media(max-width:355px),(max-height:510px) {
+  #app .shoot-card .shoot-mode i {width:14px;height:14px}
+}
+
+@media(max-width:480px) and (max-height:740px) {
+  #app .edit-bay[data-cut=take] .cut-scene:has(+ .shoot-budget .btn) .cut-poster {min-height:60px;height:60px}
+  #app .edit-bay[data-cut=take] .cut-scene:has(+ .shoot-budget .btn) .topic-stamp {min-height:60px}
+}
+@media(min-width:480px) and (max-height:430px) {
+  #app .edit-bay[data-cut=take] .shoot-mode i {width:14px;height:14px}
+}
+
+/* Two valid chat strategies rather than a preselected high-risk answer. */
+#app .live-round {margin-left:auto;font-size:15px;color:#edb3ab}
+#app .live-screen .live-choices h2 {display:flex;align-items:center;margin-bottom:8px}
+#app .live-screen .live-choices .chat {margin-block:0 12px}
+#app .live-screen [data-live-summary].notice {
+  background:none;border:none;padding:0;margin:8px 0 0;color:#d9b4ae;
+}
+#app .live-screen .live-choices .bottom-actions {margin-top:0}
+[data-studio-dock] #app .live-choices .btn.ys-react {
+  background:#432938;
+  color:#ffe9ce;
+  box-shadow:inset 0 2px #69414d,inset 0 -3px #241522;
+  border:none;
+  padding:10px 12px;
+  gap:5px 10px;
+}
+[data-studio-dock] #app .live-choices .btn.ys-react .ys-returns {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:none;
+  box-shadow:none;
+  padding:0;
+}
+#app .live-choices .ys-returns .ys-chip {color:#b4d4d7;margin:0}
+#app .live-choices .ys-returns .ys-plus {color:#d0df9e}
+#app .live-choices .ys-returns .item-icon {width:22px;height:22px}
+[data-studio-dock] #app .live-choices .btn.ys-react:is(:focus-visible,:active) {
+  background:#60394a;box-shadow:inset 0 0 0 2px #f4a489;
+}
+@media(hover:hover) {
+  [data-studio-dock] #app .live-choices .btn.ys-react:hover {background:#5b3546}
+}
+@media(min-width:480px) and (max-height:510px) {
+  #app .live-screen .live-choices h2 {margin-bottom:4px}
+  #app .live-screen .live-choices .chat {margin-bottom:6px}
+  [data-studio-dock] #app .live-choices .btn.ys-react {padding:6px 8px;gap:2px 6px}
+  #app .live-screen .live-choices .bottom-actions {gap:5px}
+}
+
+/* Publication receipt: one stats rail, one timeline, one primary way out.
+   The cover stays completely clear of the separate growth animation. */
+#app .release-flow {
+  display:flex;flex-wrap:wrap;gap:5px 12px;align-items:baseline;
+  justify-content:space-between;margin:9px 0 0;color:#e5b3ab;font-size:15px;
+}
+#app .release-flow strong {color:#d0df9e}
+#app .release-flow span {white-space:nowrap}
+#app .release-screen .teaser-prompt {margin-top:16px}
+#app .release-screen .teaser-prompt .subline {margin:0 0 6px}
+#app .teaser-prompt .btn {display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+#app .teaser-prompt .ys-chip {color:#d5e59d}
+#app .teaser-prompt .subline {display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+#app .teaser-prompt .subline>span {white-space:nowrap}
+#app .release-screen .series-note,#app .stream-recap .series-note {
+  padding:10px 0;border:none;border-top:1px solid #633b4a;background:none;font-size:16px;color:#edc1ae;
+}
+@media(min-width:500px) and (max-height:510px) {
+  #app .screen.release-screen {
+    width:100%;max-width:880px;padding:5px 12px 12px;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+    gap:6px 14px;align-items:start;align-content:start;
+  }
+  #app .release-screen>.headrow {
+    grid-column:1;grid-row:1;margin:0;
+  }
+  #app .release-screen .headrow h1 {font-size:19px}
+  #app .release-screen .headrow p {display:none}
+  #app .release-screen>.cover {
+    grid-column:1;grid-row:2 / span 7;
+    margin:0 auto;width:100%;max-width:calc((100vh - 126px)*16/9);
+  }
+  #app .release-screen>:not(.headrow,.cover) {grid-column:2;margin:0}
+  #app .release-screen .metricgrid {padding:0}
+  #app .release-screen .metricgrid strong {font-size:19px}
+  #app .release-screen .metricgrid span {font-size:13px}
+  #app .release-screen .teaser-prompt .subline {margin:0 0 2px}
+  #app .release-screen .release-flow {font-size:14px;gap:4px 8px}
+  #app .release-screen .series-note {font-size:14px;padding:5px 0}
+  #app .release-screen .btn {font-size:15px;padding:4px 6px}
+  #app .screen.stream-recap {padding-block:6px}
+  #app .stream-recap .bottom-actions {display:flex;gap:8px}
+  #app .stream-recap .headrow {margin-bottom:8px}
+  #app .stream-recap .headrow h1 {font-size:23px}
+}
+
+/* The channel disclosures share a single shelf. A goal appears only once:
+   its numeric progress IS the row, not another callout above a task list. */
+#app .creator-tools details {scroll-margin-block:8px 84px}
+[data-studio-dock] #app .creator-tools details[open] {
+  background:#392531;
+  box-shadow:inset 0 2px #6b4050,inset 0 -3px #241621;
+  padding-inline:12px;
+}
+[data-studio-dock] #app .creator-tools details[open] summary {
+  justify-content:flex-start;
+  align-items:center;
+  gap:8px;
+  min-height:46px;
+  border:0;
+  color:#ffe9ce;
+  font-size:17px;
+}
+[data-studio-dock] #app .creator-tools details[open] summary:after {margin-left:auto}
+#app .creator-tools .season-steps {padding:0 0 14px}
+#app .creator-tools .goal-step {padding:9px 0;gap:8px}
+#app .creator-tools .goal-step strong {font-weight:500;line-height:1.15;font-size:16px}
+#app .creator-tools .goal-step small {color:#ebc0b7;font-size:14px;line-height:1.2}
+#app .creator-tools .goal-step[aria-current=step] strong {color:#ffcb84}
+#app .creator-tools .goal-step .goal-check {color:#d0df9e;margin-left:auto}
+#app .creator-tools .goal-step.goal-progress {flex-wrap:wrap;min-height:54px}
+#app .creator-tools .season-path {gap:12px}
+#app .creator-tools .season-path .ys-chip {font-size:15px;display:inline-flex;align-items:center;gap:4px}
+#app .creator-tools .season-path .ys-chip .item-icon {width:22px;height:22px}
+#app .creator-tools .season-steps p {font-size:14px;color:#dcaaab;line-height:1.2;border-top:1px solid #67424e;padding:9px 0 0;margin:0}
+#app .creator-tools .next-goal {justify-content:space-between;padding:4px 0 9px}
+#app .creator-tools .sub-trend {margin:0;padding:10px 0 0;border-top:1px solid #67424e}
+#app .creator-tools .sub-trend figcaption {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:15px}
+#app .creator-tools .sub-trend figcaption strong {color:#d0df9e;overflow-wrap:anywhere}
+#app .creator-tools .sub-trend .chart {height:72px;margin-top:3px;display:block;border:none}
+#app .creator-tools .trend-empty {margin:0;padding:10px 0;font-size:15px;color:#edc1ae}
+#app .creator-tools .mon {min-height:48px;display:flex;gap:3px 8px;align-items:center;margin:5px 0 9px;padding:4px 8px;background:#4b2f3d;box-shadow:inset 0 2px #67424e,inset 0 -3px #2b1924;border:none;font-size:15px}
+#app .creator-tools .mon span {color:#edc1ae}
+#app .creator-tools .mon:is(:focus-visible,:active) {background:#624052;outline:2px solid #ffb595;outline-offset:-2px}
+#app.big-ui .creator-tools .goal-step strong,
+#app.big-ui .creator-tools .mon {font-size:18px}
+#app.big-ui .creator-tools .goal-step small,
+#app.big-ui .creator-tools .season-steps p {font-size:16px}
+@media(min-width:480px) and (max-height:510px) {
+  #app .creator-tools .goal-step {padding:6px 0;gap:6px}
+  #app .creator-tools .season-path {gap:6px}
+  #app .creator-tools .sub-trend .chart {height:52px}
+  #app .creator-tools .season-steps p {padding:6px 0 0}
+  #app .creator-tools .goal-step small {margin-top:0}
+  #app .creator-tools .goal-step .item-icon {width:22px;height:22px}
+  #app .creator-tools .goal-step.goal-progress {min-height:44px}
+  #app .creator-tools .season-steps .btn {padding:6px 4px;gap:4px;font-size:15px}
+  #app .creator-tools .season-steps .btn .item-icon {width:22px;height:22px}
+  @container (min-width:465px) {
+    #app .creator-tools .season-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:stretch}
+    #app .creator-tools .season-steps p {align-self:center;border:none;padding:0}
+    #app .creator-tools .season-steps p:last-child {grid-column:1/-1}
+  }
+}
+
+/* Small landscape screens have a 62px HUD and 54px dock. Keep the
+   receipt, home entrance, and final game topic clear of these edges. */
+@media(min-width:540px) and (max-height:510px) {
+  #app .screen.income-screen {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:8px;align-content:start;padding-block:6px 10px;
+  }
+  #app .income-screen .headrow {margin:0;grid-column:1/-1}
+  #app .income-screen .headrow h1 {font-size:23px}
+  #app .income-screen .wallet-stats {margin:0;grid-template-columns:1fr 1fr 1.21fr}
+  #app .income-screen .wallet-meter strong {font-size:18px}
+  #app .income-screen .wallet-meter small {font-size:12px;overflow-wrap:normal}
+  #app .income-screen .partner-panel {padding:8px}
+  #app .income-screen .partner-panel h2 {font-size:15px;line-height:1.13}
+  #app .income-screen .partner-panel h2 .item-icon {width:22px;height:22px}
+  #app .income-screen .partner-target {margin-top:6px}
+  #app .income-screen .city-home {grid-column:1/-1;margin:0;padding:6px 12px}
+  #app .shop-screen:has(.shop-total) {padding-top:6px}
+  #app .shop-screen:has(.shop-total) .shop-header {margin-bottom:6px}
+  #app .shop-screen .shop-total {padding:6px 10px;margin:6px 0}
+  #app .shop-screen .shop-total+.empty {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;margin:0}
+  #app .shop-screen .shop-total+.empty h2 {margin:0}
+  #app .shop-screen .shop-total+.empty .btn {width:auto;min-width:120px;margin:0}
+  #app .shop-screen .market-leisure {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app .shop-screen .market-leisure+.shop-kicker {
+    position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden;
+    white-space:nowrap;margin:-1px;
+  }
+  #app .shop-screen .market-leisure~.list {margin-top:5px}
+  #app .shop-screen .market-leisure~.list .row {padding-block:3px;min-height:44px}
+  #app .shop-screen .market-leisure~.list .row strong {font-size:16px}
+  #app .shop-screen .market-leisure~.list .row .leaf {width:32px;height:32px}
+}
+@media(min-width:480px) and (max-height:355px) {
+  #app .cut-shelf .cut-tile strong {font-size:15px;line-height:1.08;padding:1px}
+  #app .cut-shelf .cut-tile small {font-size:12px;line-height:1.08;padding:1px}
+  #app .cut-shelf .cut-tile {padding:4px;gap:2px;align-content:start}
+  #app .cut-shelf .cut-tile[aria-pressed=true] {padding:3px}
+  #app .cut-shelf .cut-poster,#app .cut-shelf .cut-poster .topic-stamp {min-height:40px;height:clamp(40px,calc(50vh - 117px),60px)}
+  #app .cut-shelf .cut-lock {inset:5px 5px auto auto}
+  #app .shop-screen .market-shared {font-size:13px;margin:2px 0 0;line-height:1.04}
+  #app .shop-screen .market-leisure {margin-top:3px}
+  #app .shop-screen .market-leisure .market-fun {padding:2px 4px;row-gap:0}
+  #app .shop-screen .market-leisure .market-fun .leaf,
+  #app .shop-screen .market-leisure .market-fun .leaf .item-icon {width:23px;height:23px;min-height:0}
+  #app .shop-screen .market-leisure .market-fun .market-title {line-height:1}
+  #app .shop-screen .market-leisure~.list {margin:2px 0 0}
+  #app .shop-screen .market-leisure~.list .row {padding-block:0;line-height:1.15;min-height:45px}
+  #app .shop-screen .market-leisure~.list .row .ys-chip img {width:16px;height:16px}
+}
+@media(min-width:540px) and (max-width:799px) and (max-height:510px) {
+  #app .market-leisure .market-fun {
+    grid-template-columns:26px minmax(0,1fr);
+    align-content:space-between;
+  }
+  #app .market-leisure .market-fun .care-values {grid-column:1/-1;grid-row:2}
+  #app .market-leisure .market-fun .btn {grid-column:1/-1;grid-row:3}
+  #app .market-leisure .market-fun .care-values:not(:empty) {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:2px;flex-wrap:wrap;margin:2px 0;
+  }
+  #app .market-leisure .market-fun .care-values .ys-chip {
+    display:inline-flex;align-items:center;gap:2px;margin:0;
+    font-size:13px;line-height:18px;padding:0;white-space:nowrap;
+  }
+  #app .market-leisure .market-fun .care-values .ys-chip .item-icon {margin:0;width:16px;height:16px}
+  #app .market-leisure .market-fun .care-values .ys-clock {border:0}
+  #app .market-leisure .market-fun .clock-tail {display:none}
+  #app .shop-screen .market-leisure~.list .row .shop-gap:not([hidden]) {display:inline;margin-left:12px}
+  #app .shop-screen .market-leisure~.list .row small {line-height:1.04}
+}
+
+
+/* Fit all four topics in one row on short phones. The primary action
+   belongs below the choices, not in place of a second column of content. */
+@media(min-width:540px) and (max-height:430px) {
+  #app .edit-bay[data-cut=topics] {grid-template-columns:minmax(0,1fr)}
+  #app .edit-bay[data-cut=topics] .cut-shelf {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #app .edit-bay[data-cut=topics] .cut-tile {align-content:start}
+  #app .edit-bay[data-cut=topics] .cut-lock {inset:5px 5px auto auto}
+  #app .edit-bay[data-cut=topics] .cut-poster,
+  #app .edit-bay[data-cut=topics] .cut-poster .topic-stamp {
+    min-height:58px;height:clamp(58px,calc(100vh - 255px),116px);
+  }
+  #app .edit-bay[data-cut=topics] .cut-controls {justify-self:end;width:clamp(178px,40%,328px)}
+}
+@media(min-width:900px) and (min-height:700px) {
+  #app .edit-bay[data-cut=cover] {grid-template-columns:minmax(0,1fr);max-width:700px}
+}
